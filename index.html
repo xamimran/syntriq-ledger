@@ -1,0 +1,2775 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Syntriq — Contractor Workspace & Ledger Platform</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            navy: {
+              950: '#0b1322',
+              900: '#101b2e',
+              800: '#162e48',
+              700: '#203f61',
+            },
+            mint: {
+              400: '#56e1c1',
+              500: '#10b981',
+              600: '#059669',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    @media print {
+      body * { visibility: hidden; }
+      #invoice-print-sheet, #invoice-print-sheet * { visibility: visible; }
+      #invoice-print-sheet {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        padding: 24px;
+        background: #ffffff !important;
+        box-shadow: none !important;
+      }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-[#f4f6fa] text-[#17253a] font-sans antialiased selection:bg-emerald-100 selection:text-emerald-950 overflow-x-hidden">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- App Shell -->
+  <div class="flex h-screen overflow-hidden">
+
+    <!-- Mobile Backdrop -->
+    <div id="mobile-backdrop" onclick="toggleMobileSidebar()" class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs z-30 hidden lg:hidden"></div>
+
+    <!-- Left Navigation Sidebar -->
+    <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-64 bg-[#101b2e] text-slate-300 flex flex-col border-r border-[#27374e] transform -translate-x-full lg:translate-x-0 transition-transform duration-200 shrink-0">
+      <!-- Brand -->
+      <div class="h-16 px-5 flex items-center justify-between border-b border-[#27374e]">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-[#56e1c1] text-[#101b2e] font-extrabold text-lg flex items-center justify-center shadow-xs">
+            S
+          </div>
+          <div>
+            <div class="text-white font-extrabold text-lg tracking-tight leading-none">
+              Syntriq<span class="text-[#56e1c1]">.</span>
+            </div>
+            <div class="text-[10px] text-slate-400 font-medium mt-1">syntriq.us workspace</div>
+          </div>
+        </div>
+        <button onclick="toggleMobileSidebar()" class="lg:hidden text-slate-400 hover:text-white p-1.5">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Active Workspace Plan Pill -->
+      <div class="px-3.5 pt-4 pb-2">
+        <div class="bg-[#162e48] border border-[#2c4a6e] rounded-xl p-3">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-[#56e1c1]">Workspace Plan</span>
+            <button onclick="navigateTo('plans')" class="text-[11px] font-semibold text-slate-300 hover:text-white underline">
+              Switch
+            </button>
+          </div>
+          <div id="sidebar-plan-label" class="text-xs font-bold text-white mt-1 truncate">Prime Subcontractor ($249/mo)</div>
+        </div>
+      </div>
+
+      <!-- Primary & Secondary Navigation -->
+      <nav id="sidebar-nav" class="flex-1 px-3 py-2 space-y-1 overflow-y-auto">
+        <!-- Populated dynamically based on workspace plan -->
+      </nav>
+
+      <!-- Footer Profile & Reset -->
+      <div class="p-3.5 border-t border-[#27374e] space-y-2.5">
+        <div class="flex items-center justify-between px-1">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-8 h-8 rounded-full bg-[#56e1c1]/20 border border-[#56e1c1]/40 text-[#56e1c1] font-bold text-xs flex items-center justify-center shrink-0">
+              JD
+            </div>
+            <div class="min-w-0">
+              <div class="text-xs font-semibold text-white truncate">Jordan Davis</div>
+              <div class="text-[10px] text-slate-400 truncate">Workspace Owner</div>
+            </div>
+          </div>
+          <button onclick="resetDemoData()" class="text-[10px] text-slate-400 hover:text-amber-300 px-2 py-1 rounded hover:bg-white/5 transition" title="Reset sample records">
+            Reset
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace Column -->
+    <div class="flex-1 flex flex-col min-w-0 overflow-hidden">
+
+      <!-- Top Header -->
+      <header class="h-16 bg-white border-b border-[#dbe3ed] px-4 sm:px-7 flex items-center justify-between gap-4 shrink-0 z-20">
+        <div class="flex items-center gap-3 min-w-0">
+          <button onclick="toggleMobileSidebar()" class="lg:hidden p-2 rounded-xl text-slate-600 hover:bg-slate-100">
+            <i class="fa-solid fa-bars text-base"></i>
+          </button>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 text-xs text-slate-400">
+              <span>Workspace</span>
+              <span>/</span>
+              <span id="header-crumb" class="font-semibold text-[#17253a]">Overview</span>
+            </div>
+            <h1 id="header-title" class="text-base sm:text-lg font-extrabold text-[#17253a] tracking-tight truncate">Overview</h1>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+          <button onclick="navigateTo('field'); openFieldLogModal()" class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#dbe3ed] bg-white hover:bg-slate-50 text-xs font-semibold text-[#17253a] transition">
+            <i class="fa-solid fa-clipboard-check text-emerald-600"></i> Log Field Work
+          </button>
+          <button onclick="openJobModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-[#dbe3ed] bg-white hover:bg-slate-50 text-xs font-semibold text-[#17253a] transition">
+            <i class="fa-solid fa-plus text-slate-500"></i> <span class="hidden sm:inline">New Job</span>
+          </button>
+          <button onclick="navigateTo('create')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#10b981] hover:bg-[#059669] text-white text-xs font-bold shadow-xs transition">
+            <i class="fa-solid fa-plus"></i> New Invoice
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Viewport -->
+      <main id="viewport" class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 space-y-6">
+        <!-- Rendered dynamically -->
+      </main>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODALS                                                                -->
+  <!-- ===================================================================== -->
+  <div id="modal-backdrop" onclick="closeModal()" class="fixed inset-0 bg-[#0b1322]/60 backdrop-blur-xs z-40 hidden"></div>
+
+  <div id="modal-shell" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 pointer-events-none">
+    <div id="modal-card" class="bg-white rounded-2xl border border-[#dbe3ed] shadow-2xl w-full max-w-xl pointer-events-auto overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70 shrink-0">
+        <h2 id="modal-title" class="text-base font-extrabold text-[#17253a]">Modal Title</h2>
+        <button onclick="closeModal()" class="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div id="modal-body" class="p-6 overflow-y-auto flex-1"></div>
+    </div>
+  </div>
+
+  <script>
+    'use strict';
+
+    // =========================================================================
+    // BUILT-IN METRONET 2026 SUBCONTRACTOR RATE SHEET (Self-Contained)
+    // Replaces external missing metronet-2026-rates.js dependency
+    // =========================================================================
+    const METRONET_2026_RATES = [
+      { code: 'MN-DB01', description: 'Directional Bore — 1x 2" HDPE Conduit (Soil)', unit: 'FT', rate: 625 },
+      { code: 'MN-DB02', description: 'Directional Bore — 2x 2" HDPE Conduit (Soil)', unit: 'FT', rate: 750 },
+      { code: 'MN-DB03', description: 'Directional Bore — Cobble / Rock Adder', unit: 'FT', rate: 1150 },
+      { code: 'MN-TR01', description: 'Open Trench & Backfill — 24" Depth', unit: 'FT', rate: 410 },
+      { code: 'MN-PL01', description: 'Place Handhole / Flower Pot (17x30x24)', unit: 'EA', rate: 18500 },
+      { code: 'MN-PL02', description: 'Place Vault (24x36x36 Tier-22)', unit: 'EA', rate: 34000 },
+      { code: 'MN-FB01', description: 'Blow / Pull 144F Loose-Tube Fiber Cable', unit: 'FT', rate: 145 },
+      { code: 'MN-SP01', description: 'Fusion Splice & OTDR Test (Per Fiber)', unit: 'EA', rate: 2800 },
+      { code: 'MN-RS01', description: 'Concrete Sidewalk / Driveway Restoration', unit: 'SQ FT', rate: 1250 }
+    ];
+
+    // =========================================================================
+    // STORAGE & INITIAL CLIENT-ALIGNED SEED DATA
+    // =========================================================================
+    const STORAGE_KEY = 'syntriq-revised-v1';
+    const PLAN_KEY = 'syntriq-workspace-plan-v1';
+
+    const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
+    const money = (cents) => usd.format((Number(cents) || 0) / 100);
+    const qtyFmt = (n) => (Math.round((Number(n) || 0) * 100) / 100).toLocaleString('en-US');
+    const roundQty = (n) => Math.round((Number(n) || 0) * 100) / 100;
+    const toCents = (dollars) => Math.round((Number(dollars) || 0) * 100);
+
+    function dayOffset(offset = 0) {
+      const d = new Date();
+      d.setDate(d.getDate() + offset);
+      return d.toISOString().slice(0, 10);
+    }
+
+    function weekDate(isoDate, offset = 0) {
+      const d = new Date(isoDate + 'T12:00:00Z');
+      d.setUTCDate(d.getUTCDate() + offset);
+      return d.toISOString().slice(0, 10);
+    }
+
+    function getMonday(isoDate) {
+      const d = new Date(isoDate + 'T12:00:00Z');
+      const diff = (d.getUTCDay() + 6) % 7;
+      return weekDate(isoDate, -diff);
+    }
+
+    function createDefaultState() {
+      const currentWeek = getMonday(dayOffset(0));
+      return {
+        company: {
+          name: 'Syntriq Fiber & Civil LLC',
+          domain: 'syntriq.us',
+          sender: '800 N McColl Rd, Suite 210, McAllen, TX 78501\nbilling@syntriq.us · (956) 555-0148',
+          instructions: 'Remit ACH to Syntriq Fiber & Civil LLC · Net 15 Terms'
+        },
+        jobs: [
+          {
+            id: 'north',
+            name: 'North McAllen Fiber',
+            customer: 'Sample Fiber Co.',
+            unit: 'ft',
+            rate: 800, // $8.00/ft
+            sub: 550,  // $5.50/ft
+            done: 10000,
+            approved: 8000,
+            poNumber: 'PO-2026-104',
+            poValue: 8500000, // $85,000.00
+            cost: 240000,     // $2,400.00 other direct cost
+            primeContractor: 'Valley Telecom Builders',
+            changeOrders: [
+              { reference: 'CO-01', date: '2026-11-18', description: 'Additional 500ft rock bore bore-path reroute', amount: 450000 }
+            ],
+            weeks: {
+              [currentWeek]: {
+                done: 1800,
+                approved: 1500,
+                rate: 800,
+                subRate: 550,
+                subAllocations: [{ subId: 'sub1', qty: 1500, rate: 550 }],
+                items: []
+              }
+            },
+            metronetWork: [
+              { code: 'MN-DB01', description: 'Directional Bore — 1x 2" HDPE Conduit (Soil)', unit: 'FT', rate: 625, done: 4200, approved: 3800 },
+              { code: 'MN-PL01', description: 'Place Handhole / Flower Pot (17x30x24)', unit: 'EA', rate: 18500, done: 12, approved: 10 }
+            ]
+          },
+          {
+            id: 'mission',
+            name: 'Mission West Extension',
+            customer: 'Sample Network Co.',
+            unit: 'ft',
+            rate: 900, // $9.00/ft
+            sub: 575,  // $5.75/ft
+            done: 6500,
+            approved: 6000,
+            poNumber: 'PO-2026-118',
+            poValue: 7200000, // $72,000.00
+            cost: 670000,     // $6,700.00
+            primeContractor: 'Valley Telecom Builders',
+            changeOrders: [],
+            weeks: {
+              [currentWeek]: {
+                done: 1200,
+                approved: 1000,
+                rate: 900,
+                subRate: 575,
+                subAllocations: [{ subId: 'sub2', qty: 1000, rate: 575 }],
+                items: []
+              }
+            },
+            metronetWork: []
+          },
+          {
+            id: 'palm',
+            name: 'Palmview Conduit',
+            customer: 'Sample Utility Co.',
+            unit: 'ft',
+            rate: 750, // $7.50/ft
+            sub: 560,  // $5.60/ft
+            done: 3100,
+            approved: 2600,
+            poNumber: '',
+            poValue: null,
+            cost: null,
+            primeContractor: '',
+            changeOrders: [],
+            weeks: {},
+            metronetWork: []
+          }
+        ],
+        invoices: [
+          {
+            id: 1,
+            reference: 'INV-0001',
+            job: 'mission',
+            qty: 4500,
+            unit: 'ft',
+            rate: 900,
+            date: dayOffset(-28),
+            due: dayOffset(-5),
+            customer: 'Sample Network Co.',
+            project: 'Mission West Extension',
+            location: 'Mission, TX — West Corridor',
+            issued: true,
+            paid: 3000000, // $30,000.00 paid, $10,500.00 overdue/pending
+            payments: [{ date: dayOffset(-12), reference: 'ACH-88412', amount: 3000000 }],
+            lines: [{ code: 'MN-DB02', description: 'Directional Bore & Conduit Placement — Mission West', qty: 4500, unit: 'FT', rate: 900 }]
+          },
+          {
+            id: 2,
+            reference: 'INV-0002',
+            job: 'palm',
+            qty: 2600,
+            unit: 'ft',
+            rate: 750,
+            date: dayOffset(-10),
+            due: dayOffset(14),
+            customer: 'Sample Utility Co.',
+            project: 'Palmview Conduit',
+            location: 'Palmview, TX — Feeder Main',
+            issued: true,
+            paid: 0, // $19,500.00 pending
+            payments: [],
+            lines: [{ code: 'MN-DB01', description: 'Palmview Feeder Conduit Installation', qty: 2600, unit: 'FT', rate: 750 }]
+          },
+          {
+            id: 3,
+            reference: 'INV-0003',
+            job: 'north',
+            qty: 2000,
+            unit: 'ft',
+            rate: 800,
+            date: dayOffset(-35),
+            due: dayOffset(-15),
+            customer: 'Sample Fiber Co.',
+            project: 'North McAllen Fiber',
+            location: 'North McAllen, TX',
+            issued: true,
+            paid: 1600000, // $16,000.00 paid
+            payments: [{ date: dayOffset(-18), reference: 'WIRE-4019', amount: 1600000 }],
+            lines: [{ code: 'MN-DB01', description: 'North McAllen Trunk Fiber Phase 1', qty: 2000, unit: 'FT', rate: 800 }]
+          }
+        ],
+        team: [
+          {
+            id: 'sub1',
+            name: 'Carlos Mendez — Directional Drilling Crew',
+            role: 'Bore & Conduit Subcontractor',
+            contact: 'carlos@mendezdrill.us · (956) 555-0192',
+            sentInvoices: [
+              { reference: 'SUB-104', location: 'North McAllen — N 10th St', date: currentWeek, amount: 825000 }
+            ]
+          },
+          {
+            id: 'sub2',
+            name: 'Luis Garza — Fiber Splicing Crew',
+            role: 'Splicing & OTDR Testing Sub',
+            contact: 'lgarza@riofiber.io · (956) 555-0274',
+            sentInvoices: [
+              { reference: 'SUB-105', location: 'Mission West — Mile 3', date: currentWeek, amount: 575000 }
+            ]
+          },
+          {
+            id: 'sub3',
+            name: 'Metronet Field Services',
+            role: 'Utility Civil & Restoration Sub',
+            contact: 'dispatch@metronetfield.com · (956) 555-0381',
+            sentInvoices: []
+          }
+        ],
+        receivedInvoices: [
+          {
+            contractor: 'Carlos Mendez — Directional Drilling Crew',
+            reference: 'CM-8821',
+            receivedOn: currentWeek,
+            invoiceDate: currentWeek,
+            amount: 825000,
+            jobId: 'north',
+            poNumber: 'PO-2026-104',
+            location: 'North McAllen Fiber',
+            billingWeek: currentWeek,
+            type: 'cost'
+          }
+        ],
+        fieldLogs: [
+          {
+            id: 'fl1',
+            jobId: 'north',
+            date: currentWeek,
+            qty: 1500,
+            unit: 'ft',
+            sequence: 'SEQ-401 to SEQ-416',
+            crew: 'Carlos Mendez Crew A',
+            area: 'N 10th St & Trenton Rd, McAllen',
+            notes: 'Completed 1,500 ft 2" HDPE directional bore; 2 handholes set and verified.',
+            billingMode: 'link',
+            bores: [
+              { ref: 'BORE-04', length: 850, start: 'STA 10+00', end: 'STA 18+50', depth: 4.5, notes: 'Crossed Trenton Rd utility corridor cleanly' },
+              { ref: 'BORE-05', length: 650, start: 'STA 18+50', end: 'STA 25+00', depth: 4.0, notes: 'Clay soil, standard mud mix' }
+            ],
+            hasMarkup: true
+          },
+          {
+            id: 'fl2',
+            jobId: 'palm',
+            date: dayOffset(-1),
+            qty: 500,
+            unit: 'ft',
+            sequence: 'SEQ-112 to SEQ-117',
+            crew: 'In-House Civil Crew 2',
+            area: 'Palmview Blvd South',
+            notes: 'Installed 500 ft feeder conduit awaiting inspector sign-off.',
+            billingMode: '',
+            bores: [
+              { ref: 'BORE-01', length: 500, start: 'STA 00+00', end: 'STA 05+00', depth: 4.2, notes: 'Inspected trench depth' }
+            ],
+            hasMarkup: false
+          }
+        ],
+        weeklyExpenses: {
+          [currentWeek]: { subCost: 1400000, otherCost: 185000 }
+        },
+        ledger: [
+          {
+            id: 'tx1',
+            date: dayOffset(-12),
+            type: 'Income',
+            category: 'Client Invoice Payment',
+            jobId: 'mission',
+            note: 'Payment received for INV-0001 (Sample Network Co. — ACH-88412)',
+            amount: 3000000
+          },
+          {
+            id: 'tx2',
+            date: dayOffset(-14),
+            type: 'Subcontractor Payout',
+            category: 'Subcontractor Labor',
+            jobId: 'north',
+            note: 'Carlos Mendez — Directional Drilling Crew payout (North McAllen)',
+            amount: -825000
+          },
+          {
+            id: 'tx3',
+            date: dayOffset(-18),
+            type: 'Income',
+            category: 'Client Invoice Payment',
+            jobId: 'north',
+            note: 'Payment received for INV-0003 (Sample Fiber Co. — WIRE-4019)',
+            amount: 1600000
+          },
+          {
+            id: 'tx4',
+            date: dayOffset(-20),
+            type: 'Direct Cost',
+            category: 'HDPE Conduit & Handholes',
+            jobId: 'mission',
+            note: '2" SDR-11 HDPE Reel & Tier-22 Vaults — Mission West',
+            amount: -670000
+          },
+          {
+            id: 'tx5',
+            date: dayOffset(-24),
+            type: 'Direct Cost',
+            category: 'Permits & Traffic Control',
+            jobId: 'north',
+            note: 'City of McAllen ROW Bore Permit & Barricades',
+            amount: -240000
+          }
+        ]
+      };
+    }
+
+    let state = createDefaultState();
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) state = JSON.parse(saved);
+    } catch {}
+
+    let workspacePlan = 'prime'; // 'sub' | 'prime' | 'large'
+    try {
+      const savedPlan = localStorage.getItem(PLAN_KEY);
+      if (['sub', 'prime', 'large'].includes(savedPlan)) workspacePlan = savedPlan;
+    } catch {}
+
+    let currentTab = 'overview';
+    let selectedWeek = getMonday(dayOffset(0));
+    let overviewYear = dayOffset(0).slice(0, 4);
+    let jobFilter = 'all';
+    let invoiceSearch = '';
+    let invoiceStatusFilter = 'all';
+    let ledgerFilter = 'all';
+    let editingInvoice = null;
+
+    function persist(msg = '') {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch {}
+      if (msg) showToast(msg);
+      render();
+    }
+
+    function resetDemoData() {
+      state = createDefaultState();
+      selectedWeek = getMonday(dayOffset(0));
+      persist('Workspace reset to default Syntriq sample data.');
+    }
+
+    // =========================================================================
+    // DOMAIN CALCULATIONS
+    // =========================================================================
+    const sum = (arr, fn) => arr.reduce((acc, item) => acc + fn(item), 0);
+    const jobUnit = (j) => j.unit || 'ft';
+    const measured = (j, n) => `${qtyFmt(n)} ${jobUnit(j)}`;
+    const poAdjustments = (j) => sum(j.changeOrders || [], co => co.amount);
+    const revisedPO = (j) => (j.poValue == null ? null : j.poValue + poAdjustments(j));
+    const jobInvoices = (j) => state.invoices.filter(inv => inv.job === j.id);
+    const invoiceLines = (inv) => inv.lines || [{ code: '', description: inv.project, qty: inv.qty, unit: inv.unit || 'FT', rate: inv.rate }];
+    const lineTotal = (line) => Math.round((Number(line.qty) || 0) * (Number(line.rate) || 0));
+    const invoiceAmount = (inv) => sum(invoiceLines(inv), lineTotal);
+    const invoiceBalance = (inv) => invoiceAmount(inv) - (inv.paid || 0);
+    const invoiceNumber = (inv) => inv.reference || 'INV-' + String(inv.id).padStart(4, '0');
+    const invoiceStatus = (inv) => {
+      if (!inv.issued) return 'Draft';
+      if (invoiceBalance(inv) <= 0) return 'Paid';
+      if (inv.due && inv.due < dayOffset(0)) return 'Overdue';
+      if (inv.paid > 0) return 'Partially paid';
+      return 'Open';
+    };
+
+    const weeklyWork = (j, week) => (j.weeks && j.weeks[week]) || { done: 0, approved: 0, rate: j.rate, subRate: j.sub, subAllocations: [], items: [] };
+    const invoicesForWeek = (j, week) => state.invoices.filter(inv => inv.job === j.id && (inv.week || '') === week);
+    const weeklyAvailable = (j, week) => roundQty(weeklyWork(j, week).approved - sum(invoicesForWeek(j, week), i => i.qty));
+    const weeklyRate = (j, week) => weeklyWork(j, week).rate ?? j.rate;
+    const weeklySubRate = (j, week) => weeklyWork(j, week).subRate ?? j.sub ?? 0;
+    const weeklyReadyValue = (j, week) => Math.round(Math.max(0, weeklyAvailable(j, week)) * weeklyRate(j, week));
+    const allWeeklyReadyValue = (j) => sum(Object.keys(j.weeks || {}), w => weeklyReadyValue(j, w));
+    const jobFieldLogs = (j, week) => (state.fieldLogs || []).filter(fl => fl.jobId === j.id && getMonday(fl.date) === week);
+    const postedFieldQty = (j, week) => roundQty(sum(jobFieldLogs(j, week).filter(fl => fl.billingMode), fl => fl.qty));
+
+    // =========================================================================
+    // NAVIGATION & PLANS
+    // =========================================================================
+    const PLANS = [
+      {
+        id: 'sub',
+        name: 'Subcontractor',
+        price: 79,
+        users: 2,
+        pdfs: 50,
+        audience: 'For crews that bill a prime contractor for completed weekly footage.',
+        features: ['Monday–Sunday weekly billing', 'Customer invoices & payment tracking', 'Field daily logs & bore records', 'Job revenue reporting'],
+        tabs: ['overview', 'field', 'weekly', 'invoices', 'ledger']
+      },
+      {
+        id: 'prime',
+        name: 'Prime Subcontractor',
+        price: 249,
+        users: 10,
+        pdfs: 250,
+        audience: 'For contractors that bill network owners and manage/pay subcontractors.',
+        features: ['Everything in Subcontractor', 'PO & Change Order tracking', 'Metronet 2026 rate sheet lookup', 'Subcontractor invoice & payable splits', 'Job gross margin & cash ledger'],
+        tabs: ['overview', 'jobs', 'field', 'weekly', 'invoices', 'team', 'ledger', 'profit']
+      },
+      {
+        id: 'large',
+        name: 'Large Contractor',
+        price: 749,
+        users: 30,
+        pdfs: 1000,
+        audience: 'Portfolio oversight across multiple prime contractors, AR aging & exports.',
+        features: ['Prime contractor portfolio rollup', 'Receivables aging buckets', 'Missing PO compliance alerts', 'Full CSV & JSON ledger exports'],
+        tabs: ['overview', 'jobs', 'invoices', 'team', 'ledger', 'profit']
+      }
+    ];
+
+    const TAB_META = {
+      overview: { label: 'Overview', icon: 'fa-chart-pie' },
+      jobs: { label: 'Jobs & POs', icon: 'fa-helmet-safety' },
+      field: { label: 'Field Logs', icon: 'fa-clipboard-list' },
+      weekly: { label: 'Weekly Billing', icon: 'fa-calendar-week' },
+      invoices: { label: 'Invoices', icon: 'fa-file-invoice-dollar' },
+      create: { label: 'New Invoice', icon: 'fa-file-circle-plus' },
+      team: { label: 'Subs & Crews', icon: 'fa-people-group' },
+      ledger: { label: 'Financial Ledger', icon: 'fa-book' },
+      profit: { label: 'Job Profit', icon: 'fa-chart-line' },
+      plans: { label: 'Plans & Scope', icon: 'fa-layer-group' }
+    };
+
+    function setPlan(planId) {
+      workspacePlan = planId;
+      try { localStorage.setItem(PLAN_KEY, planId); } catch {}
+      currentTab = 'overview';
+      render();
+      showToast(`Switched to ${PLANS.find(p => p.id === planId).name} workspace`);
+    }
+
+    function navigateTo(tabId) {
+      if (tabId !== 'create') editingInvoice = null;
+      currentTab = tabId;
+      const sidebar = document.getElementById('sidebar');
+      if (!sidebar.classList.contains('-translate-x-full') && window.innerWidth < 1024) {
+        toggleMobileSidebar();
+      }
+      render();
+    }
+
+    function toggleMobileSidebar() {
+      document.getElementById('sidebar').classList.toggle('-translate-x-full');
+      document.getElementById('mobile-backdrop').classList.toggle('hidden');
+    }
+
+    function renderNavigation() {
+      const plan = PLANS.find(p => p.id === workspacePlan) || PLANS[1];
+      document.getElementById('sidebar-plan-label').textContent = `${plan.name} ($${plan.price}/mo)`;
+
+      const allNavKeys = [...new Set([...plan.tabs, 'plans'])];
+      const navEl = document.getElementById('sidebar-nav');
+
+      navEl.innerHTML = allNavKeys.map(key => {
+        const meta = TAB_META[key];
+        const active = currentTab === key || (currentTab === 'create' && key === 'invoices');
+        let badgeHtml = '';
+        if (key === 'field') {
+          const unreviewed = (state.fieldLogs || []).filter(fl => !fl.billingMode).length;
+          if (unreviewed) badgeHtml = `<span class="ml-auto text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-300">${unreviewed}</span>`;
+        }
+        if (key === 'invoices') {
+          const openCount = state.invoices.filter(i => i.issued && invoiceBalance(i) > 0).length;
+          if (openCount) badgeHtml = `<span class="ml-auto text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#56e1c1]/20 text-[#56e1c1]">${openCount}</span>`;
+        }
+
+        return `
+          <button onclick="navigateTo('${key}')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition ${
+            active
+              ? 'bg-[#162e48] text-white border border-[#2c4a6e] shadow-2xs'
+              : 'text-slate-300 hover:text-white hover:bg-white/5'
+          }">
+            <i class="fa-solid ${meta.icon} w-4 text-center ${active ? 'text-[#56e1c1]' : 'text-slate-400'}"></i>
+            <span class="truncate">${meta.label}</span>
+            ${badgeHtml}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function statusPill(label) {
+      const l = String(label).toLowerCase();
+      if (['paid', 'active', 'approved for billing', 'cost'].includes(l)) {
+        return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/70">${label}</span>`;
+      }
+      if (['overdue'].includes(l)) {
+        return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200/70">${label}</span>`;
+      }
+      if (['partially paid', 'needs review', 'review', 'open'].includes(l)) {
+        return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200/70">${label}</span>`;
+      }
+      return `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700">${label}</span>`;
+    }
+
+    // =========================================================================
+    // VIEW 1: OVERVIEW DASHBOARD
+    // =========================================================================
+    function renderOverview() {
+      const today = dayOffset(0);
+      const currentWeek = getMonday(today);
+      const plan = PLANS.find(p => p.id === workspacePlan) || PLANS[1];
+
+      const issued = state.invoices.filter(i => i.issued && (overviewYear === 'all' || String(i.date || '').startsWith(overviewYear + '-')));
+      const totalInvoiced = sum(issued, invoiceAmount);
+      const pendingInvoices = issued.filter(i => invoiceBalance(i) > 0);
+      const pendingTotal = sum(pendingInvoices, invoiceBalance);
+      const weeklyReady = sum(state.jobs, j => weeklyReadyValue(j, currentWeek));
+      const jobsWithPO = state.jobs.filter(j => revisedPO(j) != null);
+      const totalPO = sum(jobsWithPO, revisedPO);
+
+      const filteredJobs = state.jobs.filter(j =>
+        jobFilter === 'all' || (jobFilter === 'completed') === Boolean(j.completedOn)
+      );
+
+      // Large Contractor extra portfolio summary
+      let largePortfolioHtml = '';
+      if (workspacePlan === 'large') {
+        const overdue = state.invoices.filter(i => i.issued && invoiceBalance(i) > 0 && i.due < today);
+        const missingPO = state.jobs.filter(j => !j.completedOn && revisedPO(j) == null);
+        largePortfolioHtml = `
+          <div class="bg-[#162e48] text-white rounded-2xl p-5 border border-[#2c4a6e] space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <span class="text-[10px] font-bold uppercase tracking-wider text-[#56e1c1]">Large Contractor Portfolio Rollup</span>
+                <h2 class="text-base font-bold mt-0.5">Prime Contractor & Compliance Overview</h2>
+              </div>
+              <span class="text-xs text-slate-300">${missingPO.length} active job(s) missing PO</span>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div class="bg-[#101b2e]/80 border border-[#2c4a6e] rounded-xl p-3.5">
+                <div class="text-[11px] text-slate-400">Active Jobs</div>
+                <div class="text-xl font-extrabold mt-1">${state.jobs.filter(j => !j.completedOn).length}</div>
+              </div>
+              <div class="bg-[#101b2e]/80 border border-[#2c4a6e] rounded-xl p-3.5">
+                <div class="text-[11px] text-slate-400">Revised PO Total</div>
+                <div class="text-xl font-extrabold text-[#56e1c1] mt-1">${money(totalPO)}</div>
+              </div>
+              <div class="bg-[#101b2e]/80 border border-[#2c4a6e] rounded-xl p-3.5">
+                <div class="text-[11px] text-slate-400">Overdue Balance</div>
+                <div class="text-xl font-extrabold text-rose-400 mt-1">${money(sum(overdue, invoiceBalance))}</div>
+              </div>
+              <div class="bg-[#101b2e]/80 border border-[#2c4a6e] rounded-xl p-3.5">
+                <div class="text-[11px] text-slate-400">Missing POs</div>
+                <div class="text-xl font-extrabold text-amber-300 mt-1">${missingPO.length}</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <!-- Workspace Plan Banner -->
+        <div class="bg-white rounded-2xl border border-[#dbe3ed] p-4 sm:px-6 flex flex-wrap items-center justify-between gap-3 shadow-2xs">
+          <div class="flex items-center gap-3">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#10b981]"></span>
+            <div>
+              <span class="text-xs font-extrabold text-[#17253a]">${plan.name} Dashboard</span>
+              <span class="text-xs text-slate-500 hidden sm:inline"> · ${plan.audience}</span>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <select onchange="overviewYear = this.value; render();" class="px-3 py-1.5 rounded-xl border border-[#dbe3ed] text-xs font-semibold bg-slate-50 outline-none">
+              <option value="2026" ${overviewYear === '2026' ? 'selected' : ''}>Year: 2026</option>
+              <option value="2027" ${overviewYear === '2027' ? 'selected' : ''}>Year: 2027</option>
+              <option value="all" ${overviewYear === 'all' ? 'selected' : ''}>All Years</option>
+            </select>
+            <button onclick="navigateTo('plans')" class="px-3 py-1.5 rounded-xl border border-[#dbe3ed] hover:bg-slate-50 text-xs font-semibold text-[#17253a]">
+              Switch Plan
+            </button>
+          </div>
+        </div>
+
+        ${largePortfolioHtml}
+
+        <!-- KPI Summary Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div onclick="navigateTo('invoices')" class="bg-white rounded-2xl border border-[#dbe3ed] p-5 shadow-2xs hover:border-emerald-400 transition cursor-pointer">
+            <div class="flex items-center justify-between text-xs font-semibold text-slate-500">
+              <span>${overviewYear === 'all' ? 'All-Time Invoiced' : overviewYear + ' Revenue'}</span>
+              <span class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i class="fa-solid fa-arrow-trend-up"></i></span>
+            </div>
+            <div class="text-2xl font-extrabold text-[#17253a] mt-2">${money(totalInvoiced)}</div>
+            <div class="text-[11px] text-slate-500 mt-1">${issued.length} issued customer invoice(s)</div>
+          </div>
+
+          <div onclick="navigateTo('invoices')" class="bg-white rounded-2xl border border-[#dbe3ed] p-5 shadow-2xs hover:border-amber-400 transition cursor-pointer">
+            <div class="flex items-center justify-between text-xs font-semibold text-slate-500">
+              <span>Pending Invoices</span>
+              <span class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center"><i class="fa-regular fa-clock"></i></span>
+            </div>
+            <div class="text-2xl font-extrabold text-[#17253a] mt-2">${money(pendingTotal)}</div>
+            <div class="text-[11px] text-amber-700 font-medium mt-1">${pendingInvoices.length} invoice(s) awaiting payment</div>
+          </div>
+
+          <div onclick="navigateTo('jobs')" class="bg-white rounded-2xl border border-[#dbe3ed] p-5 shadow-2xs hover:border-sky-400 transition cursor-pointer">
+            <div class="flex items-center justify-between text-xs font-semibold text-slate-500">
+              <span>Revised PO Value</span>
+              <span class="w-8 h-8 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center"><i class="fa-solid fa-file-contract"></i></span>
+            </div>
+            <div class="text-2xl font-extrabold text-[#17253a] mt-2">${jobsWithPO.length ? money(totalPO) : '—'}</div>
+            <div class="text-[11px] text-slate-500 mt-1">${jobsWithPO.length} of ${state.jobs.length} jobs have a PO</div>
+          </div>
+
+          <div onclick="selectedWeek = '${currentWeek}'; navigateTo('weekly')" class="bg-[#101b2e] text-white rounded-2xl border border-[#27374e] p-5 shadow-sm hover:bg-[#162e48] transition cursor-pointer">
+            <div class="flex items-center justify-between text-xs font-semibold text-slate-300">
+              <span>Ready to Bill This Week</span>
+              <span class="w-8 h-8 rounded-xl bg-[#56e1c1]/20 text-[#56e1c1] flex items-center justify-center"><i class="fa-solid fa-calendar-check"></i></span>
+            </div>
+            <div class="text-2xl font-extrabold text-[#56e1c1] mt-2">${money(weeklyReady)}</div>
+            <div class="text-[11px] text-slate-400 mt-1">Week of ${currentWeek} → Open</div>
+          </div>
+        </div>
+
+        <!-- Expandable All Jobs & PO Status Panel -->
+        <div class="bg-white rounded-2xl border border-[#dbe3ed] p-5 sm:p-6 shadow-2xs space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base font-extrabold text-[#17253a]">All Jobs & Purchase Orders</h2>
+              <p class="text-xs text-slate-500">Expand any job row to update status, attach a PO, or review pending balances</p>
+            </div>
+            <div class="inline-flex rounded-xl bg-slate-100 p-1 text-xs font-semibold">
+              ${['all', 'active', 'completed'].map(f => `
+                <button onclick="jobFilter = '${f}'; render();" class="px-3 py-1 rounded-lg capitalize transition ${jobFilter === f ? 'bg-white text-[#17253a] shadow-2xs' : 'text-slate-600 hover:text-[#17253a]'}">${f}</button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="divide-y divide-slate-200 border border-[#dbe3ed] rounded-xl overflow-hidden">
+            ${filteredJobs.map(j => {
+              const issuedJob = jobInvoices(j).filter(i => i.issued);
+              const pendingJob = sum(issuedJob, invoiceBalance);
+              const revPO = revisedPO(j);
+              const remPO = revPO == null ? null : revPO - sum(issuedJob, invoiceAmount);
+              const statusText = j.completedOn ? 'Completed' : 'Active';
+
+              return `
+                <details class="group bg-white">
+                  <summary class="list-none cursor-pointer px-4 py-3.5 flex flex-wrap items-center justify-between gap-3 hover:bg-slate-50/80 transition">
+                    <div class="min-w-0">
+                      <div class="font-bold text-sm text-[#17253a]">${j.name}</div>
+                      <div class="text-xs text-slate-500">${j.customer} · ${measured(j, j.approved)} approved of ${measured(j, j.done)}</div>
+                    </div>
+                    <div class="flex items-center gap-3 ml-auto">
+                      ${statusPill(statusText)}
+                      ${revPO != null
+                        ? `<span class="text-xs font-extrabold text-[#17253a] font-mono">${money(revPO)}</span>`
+                        : `<button type="button" onclick="event.preventDefault(); openPoModal('${j.id}')" class="px-2.5 py-1 rounded-lg border border-amber-300 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-bold">+ Add PO</button>`
+                      }
+                      <i class="fa-solid fa-chevron-down text-slate-400 text-xs group-open:rotate-180 transition-transform"></i>
+                    </div>
+                  </summary>
+                  <div class="px-4 pb-4 pt-3 bg-slate-50/70 border-t border-slate-200/80 space-y-3">
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                      <div>
+                        <div class="text-slate-500 font-medium mb-1">Job Status</div>
+                        <select onchange="toggleJobCompleted('${j.id}', this.value === 'completed')" class="px-2.5 py-1.5 rounded-lg border border-[#dbe3ed] bg-white font-semibold text-xs outline-none">
+                          <option value="active" ${!j.completedOn ? 'selected' : ''}>Active</option>
+                          <option value="completed" ${j.completedOn ? 'selected' : ''}>Completed</option>
+                        </select>
+                      </div>
+                      <div>
+                        <div class="text-slate-500 font-medium mb-1">PO Number</div>
+                        <div class="font-mono font-bold text-[#17253a]">${j.poNumber || '—'}</div>
+                      </div>
+                      <div>
+                        <div class="text-slate-500 font-medium mb-1">PO Remaining</div>
+                        <div class="font-bold ${remPO != null && remPO < 0 ? 'text-rose-600' : 'text-[#17253a]'}">${remPO == null ? 'PO needed' : money(remPO)}</div>
+                      </div>
+                      <div>
+                        <div class="text-slate-500 font-medium mb-1">Pending Payment</div>
+                        <div class="font-bold text-amber-700">${money(pendingJob)}</div>
+                      </div>
+                    </div>
+                    <div class="flex flex-wrap gap-2 pt-1">
+                      <button onclick="openPoModal('${j.id}')" class="px-3 py-1.5 rounded-lg border border-[#dbe3ed] bg-white hover:bg-slate-100 text-xs font-semibold">${revPO == null ? 'Add PO' : 'Edit PO'}</button>
+                      ${revPO != null ? `<button onclick="openChangeOrdersModal('${j.id}')" class="px-3 py-1.5 rounded-lg border border-[#dbe3ed] bg-white hover:bg-slate-100 text-xs font-semibold">Change Orders (${(j.changeOrders || []).length})</button>` : ''}
+                      <button onclick="openProductionModal('${j.id}')" class="px-3 py-1.5 rounded-lg border border-[#dbe3ed] bg-white hover:bg-slate-100 text-xs font-semibold">Update Footage / Work</button>
+                      <button onclick="openFieldLogModal('${j.id}')" class="px-3 py-1.5 rounded-lg bg-[#10b981] text-white text-xs font-bold">+ Log Field Work</button>
+                    </div>
+                  </div>
+                </details>
+              `;
+            }).join('')}
+          </div>
+        </div>
+
+        <!-- Workspace Quick Shortcuts -->
+        <div>
+          <h2 class="text-sm font-extrabold text-[#17253a] mb-3">Workspace Tools & Modules</h2>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            <button onclick="navigateTo('field')" class="bg-white p-4 rounded-2xl border border-[#dbe3ed] hover:border-emerald-400 text-left transition shadow-2xs">
+              <div class="text-xs font-extrabold text-[#17253a] flex items-center justify-between">
+                <span>Daily Field Logs</span>
+                <i class="fa-solid fa-clipboard-list text-emerald-600"></i>
+              </div>
+              <p class="text-[11px] text-slate-500 mt-1">Record bore logs, sequence numbers & approve footage</p>
+            </button>
+            <button onclick="navigateTo('weekly')" class="bg-white p-4 rounded-2xl border border-[#dbe3ed] hover:border-emerald-400 text-left transition shadow-2xs">
+              <div class="text-xs font-extrabold text-[#17253a] flex items-center justify-between">
+                <span>Weekly Billing</span>
+                <i class="fa-solid fa-calendar-week text-indigo-600"></i>
+              </div>
+              <p class="text-[11px] text-slate-500 mt-1">Monday–Sunday billing cycles, sub splits & weekly profit</p>
+            </button>
+            <button onclick="navigateTo('team')" class="bg-white p-4 rounded-2xl border border-[#dbe3ed] hover:border-emerald-400 text-left transition shadow-2xs">
+              <div class="text-xs font-extrabold text-[#17253a] flex items-center justify-between">
+                <span>Subcontractors & Crews</span>
+                <i class="fa-solid fa-people-group text-amber-600"></i>
+              </div>
+              <p class="text-[11px] text-slate-500 mt-1">Track crew assignments and invoices sent to subs</p>
+            </button>
+            <button onclick="navigateTo('profit')" class="bg-white p-4 rounded-2xl border border-[#dbe3ed] hover:border-emerald-400 text-left transition shadow-2xs">
+              <div class="text-xs font-extrabold text-[#17253a] flex items-center justify-between">
+                <span>Job Profit & Exports</span>
+                <i class="fa-solid fa-chart-line text-sky-600"></i>
+              </div>
+              <p class="text-[11px] text-slate-500 mt-1">Gross margin analysis, CSV invoices & JSON backups</p>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function toggleJobCompleted(jobId, completed) {
+      const j = state.jobs.find(row => row.id === jobId);
+      if (!j) return;
+      if (completed) j.completedOn = dayOffset(0);
+      else delete j.completedOn;
+      persist(completed ? `${j.name} marked Completed.` : `${j.name} reopened.`);
+    }
+
+    // =========================================================================
+    // VIEW 2: JOBS & POs
+    // =========================================================================
+    function renderJobs() {
+      const active = state.jobs.filter(j => !j.completedOn);
+      const completed = state.jobs.filter(j => j.completedOn);
+
+      const renderJobTable = (list, emptyText) => {
+        if (!list.length) return `<p class="text-xs text-slate-500 py-6 text-center">${emptyText}</p>`;
+        return `
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 text-[11px] font-bold text-slate-500 uppercase tracking-wider border-b border-[#dbe3ed]">
+                  <th class="py-3 px-4">Job / Customer</th>
+                  <th class="py-3 px-4">Revised PO</th>
+                  <th class="py-3 px-4">Total Invoiced</th>
+                  <th class="py-3 px-4">Pending</th>
+                  <th class="py-3 px-4">PO Remaining</th>
+                  <th class="py-3 px-4">Progress</th>
+                  <th class="py-3 px-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 text-xs">
+                ${list.map(j => {
+                  const issued = jobInvoices(j).filter(i => i.issued);
+                  const invoicedSum = sum(issued, invoiceAmount);
+                  const pendingSum = sum(issued, invoiceBalance);
+                  const revPO = revisedPO(j);
+                  const remPO = revPO == null ? null : revPO - invoicedSum;
+
+                  return `
+                    <tr class="hover:bg-slate-50/70">
+                      <td class="py-3.5 px-4">
+                        <div class="font-bold text-[#17253a]">${j.name}</div>
+                        <div class="text-[11px] text-slate-500">${j.customer} ${j.poNumber ? `· <span class="font-mono font-semibold">${j.poNumber}</span>` : ''}</div>
+                      </td>
+                      <td class="py-3.5 px-4 font-bold text-[#17253a]">
+                        ${revPO == null ? '<span class="text-slate-400">Not entered</span>' : money(revPO)}
+                        ${(j.changeOrders || []).length ? `<div class="text-[10px] text-emerald-700">+${j.changeOrders.length} CO(s)</div>` : ''}
+                      </td>
+                      <td class="py-3.5 px-4 font-semibold text-slate-800">${money(invoicedSum)}</td>
+                      <td class="py-3.5 px-4 font-semibold ${pendingSum > 0 ? 'text-amber-700' : 'text-slate-500'}">${money(pendingSum)}</td>
+                      <td class="py-3.5 px-4 font-bold ${remPO != null && remPO < 0 ? 'text-rose-600' : 'text-[#17253a]'}">
+                        ${remPO == null ? 'PO needed' : money(remPO)}
+                      </td>
+                      <td class="py-3.5 px-4">
+                        <div class="font-semibold text-[#17253a]">${measured(j, j.approved)} approved</div>
+                        <div class="text-[11px] text-slate-400">${measured(j, j.done)} installed @ ${money(j.rate)}/${jobUnit(j)}</div>
+                      </td>
+                      <td class="py-3.5 px-4 text-right space-x-1 whitespace-nowrap">
+                        <button onclick="openProductionModal('${j.id}')" class="px-2.5 py-1.5 rounded-lg border border-[#dbe3ed] bg-white hover:bg-slate-50 font-semibold">Update Work</button>
+                        <button onclick="openPoModal('${j.id}')" class="px-2.5 py-1.5 rounded-lg border border-[#dbe3ed] bg-white hover:bg-slate-50 font-semibold">${revPO == null ? 'Add PO' : 'Edit PO'}</button>
+                        ${revPO != null ? `<button onclick="openChangeOrdersModal('${j.id}')" class="px-2.5 py-1.5 rounded-lg border border-[#dbe3ed] bg-white hover:bg-slate-50 font-semibold">COs</button>` : ''}
+                        <button onclick="openRecordJobInvoiceModal('${j.id}')" class="px-2.5 py-1.5 rounded-lg bg-[#10b981] text-white font-bold">Record Invoice</button>
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        `;
+      };
+
+      return `
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-extrabold text-[#17253a]">Jobs, Purchase Orders & Production</h2>
+            <p class="text-xs text-slate-500">Track contract rates, installed vs. approved quantities, POs, and change orders</p>
+          </div>
+          <button onclick="openJobModal()" class="px-4 py-2 rounded-xl bg-[#10b981] hover:bg-[#059669] text-white text-xs font-bold shadow-xs">
+            + New Job
+          </button>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-[#dbe3ed] shadow-2xs overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-600">Active Jobs (${active.length})</h3>
+          </div>
+          ${renderJobTable(active, 'No active jobs.')}
+        </div>
+
+        <div class="bg-white rounded-2xl border border-[#dbe3ed] shadow-2xs overflow-hidden">
+          <div class="px-5 py-3.5 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-600">Completed Jobs (${completed.length})</h3>
+          </div>
+          ${renderJobTable(completed, 'No completed jobs yet.')}
+        </div>
+      `;
+    }
+
+    function openJobModal() {
+      openModal('Create New Job', `
+        <form onsubmit="saveNewJob(event)" class="space-y-4 text-xs">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Job Name *</label>
+              <input name="name" required placeholder="e.g., Edinburg East Fiber Ring" class="w-full px-3 py-2 rounded-xl border border-[#dbe3ed] outline-none focus:border-emerald-500" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Customer / Network Owner *</label>
+              <input name="customer" required placeholder="e.g., Sample Fiber Co." class="w-full px-3 py-2 rounded-xl border border-[#dbe3ed] outline-none focus:border-emerald-500" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Billing Unit *</label>
+              <input name="unit" value="ft" required placeholder="ft, hr, ea, job" class="w-full px-3 py-2 rounded-xl border border-[#dbe3ed] outline-none focus:border-emerald-500" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Client Rate / Unit ($) *</label>
+              <input name="rate" type="number" step="0.01" min="0" required placeholder="8.50" class="w-full px-3 py-2 rounded-xl border border-[#dbe3ed] outline-none focus:border-emerald-500" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Sub Rate / Unit ($)</label>
+              <input name="sub" type="number" step="0.01" min="0" value="5.50" class="w-full px-3 py-2 rounded-xl border border-[#dbe3ed] outline-none focus:border-emerald-500" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">PO Number (Optional)</label>
+              <input name="poNumber" placeholder="PO-2026-125" class="w-full px-3 py-2 rounded-xl border border-[#dbe3ed] outline-none focus:border-emerald-500" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Original PO Value ($)</label>
+              <input name="poValue" type="number" step="0.01" min="0" placeholder="50000" class="w-full px-3 py-2 rounded-xl border border-[#dbe3ed] outline-none focus:border-emerald-500" />
+            </div>
+          </div>
+          <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-[#dbe3ed] font-semibold">Cancel</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-[#10b981] text-white font-bold">Create Job</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function saveNewJob(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const poRaw = fd.get('poValue').trim();
+      state.jobs.push({
+        id: 'job-' + Date.now(),
+        name: fd.get('name').trim(),
+        customer: fd.get('customer').trim(),
+        unit: fd.get('unit').trim() || 'ft',
+        rate: toCents(fd.get('rate')),
+        sub: toCents(fd.get('sub')),
+        done: 0,
+        approved: 0,
+        poNumber: fd.get('poNumber').trim(),
+        poValue: poRaw === '' ? null : toCents(poRaw),
+        cost: null,
+        primeContractor: 'Valley Telecom Builders',
+        changeOrders: [],
+        weeks: {},
+        metronetWork: []
+      });
+      closeModal();
+      currentTab = 'jobs';
+      persist('New job created.');
+    }
+
+    function openPoModal(jobId) {
+      const j = state.jobs.find(r => r.id === jobId);
+      if (!j) return;
+      openModal(`Purchase Order — ${j.name}`, `
+        <form onsubmit="savePo(event, '${j.id}')" class="space-y-4 text-xs">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">PO Number</label>
+              <input name="poNumber" value="${j.poNumber || ''}" placeholder="PO-2026-130" class="w-full px-3 py-2 rounded-xl border border-[#dbe3ed] outline-none focus:border-emerald-500" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Original PO Value ($)</label>
+              <input name="poValue" type="number" step="0.01" min="0" value="${j.poValue == null ? '' : (j.poValue / 100).toFixed(2)}" placeholder="65000.00" class="w-full px-3 py-2 rounded-xl border border-[#dbe3ed] outline-none focus:border-emerald-500" />
+            </div>
+          </div>
+          <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-[#dbe3ed] font-semibold">Cancel</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-[#10b981] text-white font-bold">Save PO</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function savePo(e, jobId) {
+      e.preventDefault();
+      const j = state.jobs.find(r => r.id === jobId);
+      const fd = new FormData(e.target);
+      const raw = fd.get('poValue').trim();
+      j.poNumber = fd.get('poNumber').trim();
+      j.poValue = raw === '' ? null : toCents(raw);
+      closeModal();
+      persist('Purchase order updated.');
+    }
+
+    function openChangeOrdersModal(jobId) {
+      const j = state.jobs.find(r => r.id === jobId);
+      if (!j) return;
+      const cos = j.changeOrders || [];
+      openModal(`Change Orders — ${j.name}`, `
+        <div class="space-y-4 text-xs">
+          <div class="bg-slate-50 rounded-xl p-3.5 border border-[#dbe3ed] flex justify-between">
+            <div><span class="text-slate-500">Original PO:</span> <strong>${money(j.poValue)}</strong></div>
+            <div><span class="text-slate-500">Adjustments:</span> <strong class="text-emerald-700">${money(poAdjustments(j))}</strong></div>
+            <div><span class="text-slate-500">Revised PO:</span> <strong>${money(revisedPO(j))}</strong></div>
+          </div>
+
+          ${cos.length ? `
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-slate-200 text-[11px] text-slate-500">
+                  <th class="py-2">Ref</th><th>Date</th><th>Description</th><th class="text-right">Adjustment</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${cos.map(c => `<tr><td class="py-2 font-mono font-bold">${c.reference}</td><td>${c.date}</td><td>${c.description}</td><td class="text-right font-bold">${money(c.amount)}</td></tr>`).join('')}
+              </tbody>
+            </table>
+          ` : `<p class="text-slate-500">No change orders logged yet.</p>`}
+
+          <form onsubmit="addChangeOrder(event, '${j.id}')" class="pt-3 border-t border-slate-200 space-y-3">
+            <div class="font-bold text-[#17253a]">Add Approved Change Order</div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <input name="reference" required placeholder="CO-02" class="px-3 py-2 rounded-xl border border-[#dbe3ed] outline-none" />
+              <input name="date" type="date" value="${dayOffset(0)}" required class="px-3 py-2 rounded-xl border border-[#dbe3ed] outline-none" />
+              <input name="amount" type="number" step="0.01" required placeholder="Adjustment ($)" class="px-3 py-2 rounded-xl border border-[#dbe3ed] outline-none" />
+            </div>
+            <input name="description" required placeholder="Scope adjustment description" class="w-full px-3 py-2 rounded-xl border border-[#dbe3ed] outline-none" />
+            <div class="flex justify-end gap-2">
+              <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-[#dbe3ed] font-semibold">Close</button>
+              <button type="submit" class="px-4 py-2 rounded-xl bg-[#10b981] text-white font-bold">Add Change Order</button>
+            </div>
+          </form>
+        </div>
+      `);
+    }
+
+    function addChangeOrder(e, jobId) {
+      e.preventDefault();
+      const j = state.jobs.find(r => r.id === jobId);
+      const fd = new FormData(e.target);
+      (j.changeOrders = j.changeOrders || []).push({
+        reference: fd.get('reference').trim(),
+        date: fd.get('date'),
+        description: fd.get('description').trim(),
+        amount: toCents(fd.get('amount'))
+      });
+      closeModal();
+      persist('Change order saved and Revised PO updated.');
+    }
+
+    function openProductionModal(jobId) {
+      const j = state.jobs.find(r => r.id === jobId);
+      if (!j) return;
+      const coded = j.metronetWork || [];
+      openModal(`Update Work & Metronet Codes — ${j.name}`, `
+        <form onsubmit="saveProduction(event, '${j.id}')" class="space-y-4 text-xs">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Total Installed (${jobUnit(j)})</label>
+              <input name="done" type="number" step="0.01" min="0" value="${j.done}" required class="w-full px-3 py-2 rounded-xl border border-[#dbe3ed] outline-none" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Total Approved (${jobUnit(j)})</label>
+              <input name="approved" type="number" step="0.01" min="0" value="${j.approved}" required class="w-full px-3 py-2 rounded-xl border border-[#dbe3ed] outline-none" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Job Status</label>
+              <select name="status" class="w-full px-3 py-2 rounded-xl border border-[#dbe3ed] bg-white outline-none">
+                <option value="active" ${!j.completedOn ? 'selected' : ''}>Active</option>
+                <option value="completed" ${j.completedOn ? 'selected' : ''}>Completed</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="bg-slate-50 p-3.5 rounded-xl border border-[#dbe3ed] space-y-2.5">
+            <div class="font-bold text-[#17253a]">Metronet 2026 Subcontractor Rate Items</div>
+            <div class="flex gap-2">
+              <select id="mn-code-picker" class="flex-1 px-2.5 py-2 rounded-xl border border-[#dbe3ed] bg-white outline-none">
+                <option value="">Select Metronet 2026 work code...</option>
+                ${METRONET_2026_RATES.map(r => `<option value="${r.code}">${r.code} · ${r.description} (${money(r.rate)}/${r.unit})</option>`).join('')}
+              </select>
+              <button type="button" onclick="addMetronetRow()" class="px-3 py-2 rounded-xl bg-[#162e48] text-white font-bold shrink-0">+ Add Code</button>
+            </div>
+            <div id="mn-rows-container" class="space-y-2">
+              ${coded.map(c => renderMetronetRowHtml(c)).join('')}
+            </div>
+          </div>
+
+          <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-[#dbe3ed] font-semibold">Cancel</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-[#10b981] text-white font-bold">Save Production</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function renderMetronetRowHtml(item) {
+      return `
+        <div class="mn-work-row bg-white p-2.5 rounded-xl border border-slate-200 grid grid-cols-12 gap-2 items-center" data-code="${item.code}">
+          <div class="col-span-6">
+            <div class="font-mono font-bold text-[#17253a]">${item.code} <span class="text-emerald-700">(${money(item.rate)}/${item.unit})</span></div>
+            <div class="text-[11px] text-slate-500 truncate">${item.description}</div>
+          </div>
+          <div class="col-span-2">
+            <label class="text-[10px] text-slate-400 block">Installed</label>
+            <input type="number" step="0.01" min="0" value="${item.done || 0}" class="mn-done w-full px-2 py-1 border border-slate-200 rounded-lg" />
+          </div>
+          <div class="col-span-3">
+            <label class="text-[10px] text-slate-400 block">Approved</label>
+            <input type="number" step="0.01" min="0" value="${item.approved || 0}" class="mn-approved w-full px-2 py-1 border border-slate-200 rounded-lg" />
+          </div>
+          <div class="col-span-1 text-right">
+            <button type="button" onclick="this.closest('.mn-work-row').remove()" class="text-rose-500 hover:text-rose-700 p-1"><i class="fa-solid fa-trash-can"></i></button>
+          </div>
+        </div>
+      `;
+    }
+
+    function addMetronetRow() {
+      const code = document.getElementById('mn-code-picker').value;
+      if (!code) return;
+      const spec = METRONET_2026_RATES.find(r => r.code === code);
+      if (!spec) return;
+      document.getElementById('mn-rows-container').insertAdjacentHTML('beforeend', renderMetronetRowHtml({ ...spec, done: 0, approved: 0 }));
+    }
+
+    function saveProduction(e, jobId) {
+      e.preventDefault();
+      const j = state.jobs.find(r => r.id === jobId);
+      const fd = new FormData(e.target);
+      const done = Number(fd.get('done'));
+      const approved = Number(fd.get('approved'));
+      if (approved > done) {
+        showToast('Approved quantity cannot exceed total installed.', 'warning');
+        return;
+      }
+      j.done = done;
+      j.approved = approved;
+      if (fd.get('status') === 'completed') j.completedOn = j.completedOn || dayOffset(0);
+      else delete j.completedOn;
+
+      const mnRows = [];
+      document.querySelectorAll('.mn-work-row').forEach(row => {
+        const code = row.dataset.code;
+        const spec = METRONET_2026_RATES.find(r => r.code === code);
+        if (spec) {
+          mnRows.push({
+            ...spec,
+            done: Number(row.querySelector('.mn-done').value) || 0,
+            approved: Number(row.querySelector('.mn-approved').value) || 0
+          });
+        }
+      });
+      j.metronetWork = mnRows;
+
+      closeModal();
+      persist(`Production updated for ${j.name}.`);
+    }
+
+    // =========================================================================
+    // VIEW 3: DAILY FIELD LOGS & BORE TRACKING
+    // =========================================================================
+    function renderFieldLogs() {
+      const logs = [...(state.fieldLogs || [])].sort((a, b) => b.date.localeCompare(a.date));
+
+      return `
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-extrabold text-[#17253a]">Field Logs & Bore Records</h2>
+            <p class="text-xs text-slate-500">Record daily crew production, fiber sequences, bore logs, and approve quantities for weekly billing</p>
+          </div>
+          <button onclick="openFieldLogModal()" class="px-4 py-2 rounded-xl bg-[#10b981] hover:bg-[#059669] text-white text-xs font-bold shadow-xs">
+            + Log Daily Field Work
+          </button>
+        </div>
+
+        <div class="space-y-3.5">
+          ${logs.length ? logs.map(log => {
+            const job = state.jobs.find(j => j.id === log.jobId);
+            const approved = Boolean(log.billingMode);
+            return `
+              <div class="bg-white rounded-2xl border border-[#dbe3ed] p-5 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div class="space-y-1">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-sm font-extrabold text-[#17253a]">${job ? job.name : 'Unknown Job'}</span>
+                    ${statusPill(approved ? 'Approved for billing' : 'Needs review')}
+                    ${log.hasMarkup ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700"><i class="fa-solid fa-pen-ruler mr-1"></i>Plan Markup Attached</span>` : ''}
+                  </div>
+                  <div class="text-xs text-slate-700 font-semibold">
+                    ${log.date} · <span class="text-emerald-700">${qtyFmt(log.qty)} ${log.unit}</span>
+                    ${log.sequence ? ` · <span class="font-mono text-slate-500">${log.sequence}</span>` : ''}
+                  </div>
+                  <div class="text-[11px] text-slate-500">
+                    ${log.crew ? `Crew: ${log.crew}` : ''} ${log.area ? `· Area: ${log.area}` : ''} ${(log.bores || []).length ? `· ${log.bores.length} Bore(s)` : ''}
+                  </div>
+                  ${log.notes ? `<p class="text-xs text-slate-600 pt-1">${log.notes}</p>` : ''}
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <button onclick="openReviewFieldLogModal('${log.id}')" class="px-3.5 py-2 rounded-xl ${approved ? 'border border-[#dbe3ed] bg-white text-[#17253a]' : 'bg-[#162e48] text-white'} text-xs font-bold">
+                    ${approved ? 'View Log & Bores' : 'Review & Approve'}
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join('') : `<div class="bg-white rounded-2xl border border-[#dbe3ed] p-10 text-center text-xs text-slate-500">No field logs recorded yet.</div>`}
+        </div>
+      `;
+    }
+
+    function openFieldLogModal(preferredJobId = '') {
+      openModal('Log Daily Field Work', `
+        <form onsubmit="saveFieldLog(event)" class="space-y-4 text-xs">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Job *</label>
+              <select name="jobId" required class="w-full px-3 py-2 rounded-xl border border-[#dbe3ed] bg-white outline-none">
+                ${state.jobs.map(j => `<option value="${j.id}" ${j.id === preferredJobId ? 'selected' : ''}>${j.name} (${jobUnit(j)})</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Work Date *</label>
+              <input name="date" type="date" value="${dayOffset(0)}" required class="w-full px-3 py-2 rounded-xl border border-[#dbe3ed] outline-none" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Completed Quantity *</label>
+              <input name="qty" type="number" step="0.01" min="0.01" required placeholder="650" class="w-full px-3 py-2 rounded-xl border border-[#dbe3ed] outline-none" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Fiber Sequence Number(s)</label>
+              <input name="sequence" placeholder="e.g., SEQ-501 to SEQ-508" class="w-full px-3 py-2 rounded-xl border border-[#dbe3ed] outline-none" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Crew</label>
+              <input name="crew" placeholder="e.g., Carlos Mendez Crew A" class="w-full px-3 py-2 rounded-xl border border-[#dbe3ed] outline-none" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Job Area / Street Address</label>
+              <input name="area" placeholder="e.g., N 10th St & Dove Ave" class="w-full px-3 py-2 rounded-xl border border-[#dbe3ed] outline-none" />
+            </div>
+          </div>
+
+          <!-- Optional Bore Log Entry -->
+          <details class="bg-slate-50 p-3.5 rounded-xl border border-[#dbe3ed]">
+            <summary class="cursor-pointer font-bold text-[#17253a]">+ Add Directional Bore Record (Optional)</summary>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-3">
+              <input name="boreRef" placeholder="Bore ID (e.g., BORE-06)" class="px-2.5 py-1.5 rounded-lg border border-[#dbe3ed] bg-white" />
+              <input name="boreLength" type="number" step="0.01" placeholder="Length (ft)" class="px-2.5 py-1.5 rounded-lg border border-[#dbe3ed] bg-white" />
+              <input name="boreDepth" type="number" step="0.1" placeholder="Min Depth (ft)" class="px-2.5 py-1.5 rounded-lg border border-[#dbe3ed] bg-white" />
+              <input name="boreStart" placeholder="From Station" class="px-2.5 py-1.5 rounded-lg border border-[#dbe3ed] bg-white" />
+              <input name="boreEnd" placeholder="To Station" class="px-2.5 py-1.5 rounded-lg border border-[#dbe3ed] bg-white" />
+              <input name="boreNotes" placeholder="Crossing notes" class="px-2.5 py-1.5 rounded-lg border border-[#dbe3ed] bg-white" />
+            </div>
+          </details>
+
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Field Work Notes</label>
+            <textarea name="notes" rows="2" placeholder="Trench depth, handholes placed, restoration notes..." class="w-full px-3 py-2 rounded-xl border border-[#dbe3ed] outline-none"></textarea>
+          </div>
+
+          <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-[#dbe3ed] font-semibold">Cancel</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-[#10b981] text-white font-bold">Save for Review</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function saveFieldLog(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const job = state.jobs.find(j => j.id === fd.get('jobId'));
+      if (!job) return;
+
+      const bores = [];
+      const bRef = fd.get('boreRef').trim();
+      if (bRef) {
+        bores.push({
+          ref: bRef,
+          length: Number(fd.get('boreLength')) || 0,
+          depth: fd.get('boreDepth') ? Number(fd.get('boreDepth')) : null,
+          start: fd.get('boreStart').trim(),
+          end: fd.get('boreEnd').trim(),
+          notes: fd.get('boreNotes').trim()
+        });
+      }
+
+      (state.fieldLogs = state.fieldLogs || []).unshift({
+        id: 'fl-' + Date.now(),
+        jobId: job.id,
+        date: fd.get('date'),
+        qty: Number(fd.get('qty')),
+        unit: jobUnit(job),
+        sequence: fd.get('sequence').trim(),
+        crew: fd.get('crew').trim(),
+        area: fd.get('area').trim(),
+        notes: fd.get('notes').trim(),
+        billingMode: '',
+        bores,
+        hasMarkup: false
+      });
+
+      closeModal();
+      currentTab = 'field';
+      persist('Field log saved for supervisor review.');
+    }
+
+    function openReviewFieldLogModal(logId) {
+      const log = (state.fieldLogs || []).find(l => l.id === logId);
+      if (!log) return;
+      const job = state.jobs.find(j => j.id === log.jobId);
+      const week = getMonday(log.date);
+
+      openModal(`Field Log Details — ${job ? job.name : 'Job'}`, `
+        <div class="space-y-4 text-xs">
+          <div class="grid grid-cols-2 gap-3 bg-slate-50 p-4 rounded-xl border border-[#dbe3ed]">
+            <div><span class="text-slate-500 block">Work Date</span><strong>${log.date}</strong></div>
+            <div><span class="text-slate-500 block">Completed Quantity</span><strong class="text-emerald-700">${qtyFmt(log.qty)} ${log.unit}</strong></div>
+            <div><span class="text-slate-500 block">Sequence</span><strong>${log.sequence || '—'}</strong></div>
+            <div><span class="text-slate-500 block">Crew & Area</span><strong>${log.crew || '—'} · ${log.area || '—'}</strong></div>
+          </div>
+
+          ${(log.bores || []).length ? `
+            <div>
+              <div class="font-bold text-[#17253a] mb-1.5">Directional Bore Logs</div>
+              <table class="w-full text-left border-collapse border border-slate-200 rounded-lg overflow-hidden">
+                <thead>
+                  <tr class="bg-slate-50 text-[10px] uppercase text-slate-500 border-b border-slate-200">
+                    <th class="p-2">Bore ID</th><th class="p-2">Length</th><th class="p-2">Stations</th><th class="p-2">Min Depth</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${log.bores.map(b => `<tr><td class="p-2 font-mono font-bold">${b.ref}</td><td class="p-2">${b.length} ft</td><td class="p-2">${b.start || '—'} → ${b.end || '—'}</td><td class="p-2">${b.depth != null ? b.depth + ' ft' : '—'}</td></tr>`).join('')}
+                </tbody>
+              </table>
+            </div>
+          ` : ''}
+
+          ${!log.billingMode && job ? `
+            <div class="pt-3 border-t border-slate-200 flex items-center justify-between gap-3">
+              <div class="text-slate-600">Approve <strong>${qtyFmt(log.qty)} ${log.unit}</strong> into billing week <strong>${week}</strong>?</div>
+              <button onclick="approveFieldLogForBilling('${log.id}')" class="px-4 py-2 rounded-xl bg-[#10b981] hover:bg-[#059669] text-white font-bold shrink-0">
+                Approve for Billing
+              </button>
+            </div>
+          ` : `
+            <div class="pt-3 border-t border-slate-200 flex items-center justify-between">
+              <span class="text-emerald-700 font-bold"><i class="fa-solid fa-circle-check mr-1"></i> Approved into week of ${week}</span>
+              <button onclick="selectedWeek = '${week}'; closeModal(); navigateTo('weekly');" class="px-4 py-2 rounded-xl bg-[#162e48] text-white font-bold">
+                Open Billing Week →
+              </button>
+            </div>
+          `}
+        </div>
+      `);
+    }
+
+    function approveFieldLogForBilling(logId) {
+      const log = (state.fieldLogs || []).find(l => l.id === logId);
+      const job = state.jobs.find(j => j.id === log?.jobId);
+      if (!log || !job || log.billingMode) return;
+
+      const week = getMonday(log.date);
+      const prev = weeklyWork(job, week);
+      job.done = roundQty(job.done + log.qty);
+      job.approved = roundQty(job.approved + log.qty);
+      job.weeks = job.weeks || {};
+      job.weeks[week] = {
+        ...prev,
+        done: roundQty(prev.done + log.qty),
+        approved: roundQty(prev.approved + log.qty),
+        rate: prev.rate ?? job.rate,
+        subRate: prev.subRate ?? job.sub
+      };
+      log.billingMode = 'add';
+      selectedWeek = week;
+      closeModal();
+      currentTab = 'weekly';
+      persist(`Approved ${qtyFmt(log.qty)} ${log.unit} into week of ${week}.`);
+    }
+
+    // =========================================================================
+    // VIEW 4: MONDAY–SUNDAY WEEKLY BILLING
+    // =========================================================================
+    function renderWeeklyBilling() {
+      const end = weekDate(selectedWeek, 6);
+      const weekInvoices = state.invoices.filter(inv => inv.week ? inv.week === selectedWeek : (inv.date >= selectedWeek && inv.date <= end));
+      const issuedWeek = weekInvoices.filter(i => i.issued);
+      const issuedTotal = sum(issuedWeek, invoiceAmount);
+
+      const receivedWeek = (state.receivedInvoices || []).filter(r => r.receivedOn >= selectedWeek && r.receivedOn <= end);
+      const expenses = (state.weeklyExpenses && state.weeklyExpenses[selectedWeek]) || { subCost: 0, otherCost: 0 };
+      const weekProfit = issuedTotal - (expenses.subCost || 0) - (expenses.otherCost || 0);
+
+      return `
+        <!-- Week Selector Header -->
+        <div class="bg-white rounded-2xl border border-[#dbe3ed] p-5 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-base font-extrabold text-[#17253a]">Weekly Billing & Operations</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Billing Window: <strong class="text-[#17253a]">${selectedWeek}</strong> through <strong class="text-[#17253a]">${end}</strong> (Monday – Sunday)</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="selectedWeek = weekDate(selectedWeek, -7); render();" class="px-3 py-1.5 rounded-xl border border-[#dbe3ed] hover:bg-slate-50 text-xs font-semibold">← Previous</button>
+            <button onclick="selectedWeek = getMonday(dayOffset(0)); render();" class="px-3 py-1.5 rounded-xl border border-[#dbe3ed] hover:bg-slate-50 text-xs font-semibold">This Week</button>
+            <button onclick="selectedWeek = weekDate(selectedWeek, 7); render();" class="px-3 py-1.5 rounded-xl border border-[#dbe3ed] hover:bg-slate-50 text-xs font-semibold">Next →</button>
+            <input type="date" value="${selectedWeek}" onchange="if(this.value){ selectedWeek = getMonday(this.value); render(); }" class="px-3 py-1.5 rounded-xl border border-[#dbe3ed] text-xs font-semibold bg-slate-50 outline-none" />
+          </div>
+        </div>
+
+        <!-- 1. Job Weekly Quantities & Draft Client Invoice -->
+        <div class="bg-white rounded-2xl border border-[#dbe3ed] shadow-2xs overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-extrabold text-[#17253a]">Approved Weekly Work Ready to Bill</h3>
+              <p class="text-xs text-slate-500">Log weekly production per job or generate a draft customer invoice</p>
+            </div>
+            <div class="text-right">
+              <div class="text-[11px] text-slate-500">Week Ready to Bill</div>
+              <div class="text-base font-extrabold text-emerald-600">${money(sum(state.jobs, j => weeklyReadyValue(j, selectedWeek)))}</div>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 text-[11px] font-bold text-slate-500 uppercase tracking-wider border-b border-[#dbe3ed]">
+                  <th class="py-3 px-4">Job</th>
+                  <th class="py-3 px-4">Completed</th>
+                  <th class="py-3 px-4">Approved</th>
+                  <th class="py-3 px-4">Client Rate</th>
+                  <th class="py-3 px-4">Ready to Bill</th>
+                  <th class="py-3 px-4 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 text-xs">
+                ${state.jobs.map(j => {
+                  const w = weeklyWork(j, selectedWeek);
+                  const ready = weeklyReadyValue(j, selectedWeek);
+                  return `
+                    <tr class="hover:bg-slate-50/70">
+                      <td class="py-3.5 px-4 font-bold text-[#17253a]">${j.name}<div class="text-[11px] font-normal text-slate-500">${j.customer}</div></td>
+                      <td class="py-3.5 px-4">${measured(j, w.done)}</td>
+                      <td class="py-3.5 px-4 font-semibold text-emerald-700">${measured(j, w.approved)}</td>
+                      <td class="py-3.5 px-4">${money(weeklyRate(j, selectedWeek))} / ${jobUnit(j)}</td>
+                      <td class="py-3.5 px-4 font-extrabold text-[#17253a]">${money(ready)}</td>
+                      <td class="py-3.5 px-4 text-right space-x-1.5 whitespace-nowrap">
+                        <button onclick="openWeeklyWorkModal('${j.id}')" class="px-3 py-1.5 rounded-lg border border-[#dbe3ed] bg-white hover:bg-slate-50 font-semibold">Log Week</button>
+                        ${workspacePlan === 'prime' && w.approved > 0 ? `<button onclick="openSubAllocationModal('${j.id}')" class="px-3 py-1.5 rounded-lg border border-[#dbe3ed] bg-white hover:bg-slate-50 font-semibold">Assign Subs</button>` : ''}
+                        ${ready > 0 ? `<button onclick="draftWeeklyCustomerInvoice('${j.id}')" class="px-3 py-1.5 rounded-lg bg-[#10b981] text-white font-bold">Draft Invoice</button>` : ''}
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 2. Weekly Profit & Contractor Invoices Received -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- Weekly Profit Card -->
+          <div class="bg-white rounded-2xl border border-[#dbe3ed] p-5 shadow-2xs space-y-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-sm font-extrabold text-[#17253a]">Profit for the Week</h3>
+                <p class="text-xs text-slate-500">Issued invoices minus subcontractor & direct costs</p>
+              </div>
+              <button onclick="openWeeklyExpensesModal()" class="px-3 py-1.5 rounded-xl border border-[#dbe3ed] hover:bg-slate-50 text-xs font-semibold">Edit Weekly Costs</button>
+            </div>
+            <div class="grid grid-cols-2 gap-3 text-xs">
+              <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200/70">
+                <div class="text-slate-500">Invoices Issued</div>
+                <div class="text-base font-extrabold text-[#17253a] mt-1">${money(issuedTotal)}</div>
+              </div>
+              <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200/70">
+                <div class="text-slate-500">Subcontractor Costs</div>
+                <div class="text-base font-extrabold text-rose-600 mt-1">${money(expenses.subCost || 0)}</div>
+              </div>
+              <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200/70">
+                <div class="text-slate-500">Other Direct Costs</div>
+                <div class="text-base font-extrabold text-rose-600 mt-1">${money(expenses.otherCost || 0)}</div>
+              </div>
+              <div class="bg-[#101b2e] text-white p-3.5 rounded-xl">
+                <div class="text-slate-400">Estimated Week Profit</div>
+                <div class="text-base font-extrabold text-[#56e1c1] mt-1">${money(weekProfit)}</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Invoices Received from Contractors -->
+          <div class="bg-white rounded-2xl border border-[#dbe3ed] p-5 shadow-2xs space-y-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-sm font-extrabold text-[#17253a]">Invoices Received from Contractors</h3>
+                <p class="text-xs text-slate-500">${receivedWeek.length} received · Total ${money(sum(receivedWeek, r => r.amount))}</p>
+              </div>
+              <button onclick="openReceivedInvoiceModal()" class="px-3 py-1.5 rounded-xl bg-[#162e48] text-white text-xs font-bold">+ Log Received</button>
+            </div>
+            ${receivedWeek.length ? `
+              <div class="divide-y divide-slate-100 text-xs">
+                ${receivedWeek.map(r => `
+                  <div class="py-2.5 flex items-center justify-between">
+                    <div>
+                      <div class="font-bold text-[#17253a]">${r.contractor} <span class="font-mono text-slate-500">(${r.reference})</span></div>
+                      <div class="text-[11px] text-slate-500">${r.location || '—'} · Received ${r.receivedOn}</div>
+                    </div>
+                    <div class="text-right">
+                      <div class="font-bold text-[#17253a]">${money(r.amount)}</div>
+                      ${statusPill(r.type)}
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            ` : `<p class="text-xs text-slate-400 py-4 text-center">No contractor invoices logged for this week.</p>`}
+          </div>
+        </div>
+      `;
+    }
+
+    function openWeeklyWorkModal(jobId) {
+      const j = state.jobs.find(r => r.id === jobId);
+      const w = weeklyWork(j, selectedWeek);
+      openModal(`Log Weekly Work — ${j.name} (${selectedWeek})`, `
+        <form onsubmit="saveWeeklyWork(event, '${j.id}')" class="space-y-4 text-xs">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Completed This Week (${jobUnit(j)})</label>
+              <input name="done" type="number" step="0.01" min="0" value="${w.done}" required class="w-full px-3 py-2 rounded-xl border border-[#dbe3ed]" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Approved This Week (${jobUnit(j)})</label>
+              <input name="approved" type="number" step="0.01" min="0" value="${w.approved}" required class="w-full px-3 py-2 rounded-xl border border-[#dbe3ed]" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Client Price / ${jobUnit(j)} ($)</label>
+              <input name="rate" type="number" step="0.01" min="0" value="${(weeklyRate(j, selectedWeek) / 100).toFixed(2)}" required class="w-full px-3 py-2 rounded-xl border border-[#dbe3ed]" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Sub Cost / ${jobUnit(j)} ($)</label>
+              <input name="subRate" type="number" step="0.01" min="0" value="${(weeklySubRate(j, selectedWeek) / 100).toFixed(2)}" required class="w-full px-3 py-2 rounded-xl border border-[#dbe3ed]" />
+            </div>
+          </div>
+          <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-[#dbe3ed] font-semibold">Cancel</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-[#10b981] text-white font-bold">Save Week</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function saveWeeklyWork(e, jobId) {
+      e.preventDefault();
+      const j = state.jobs.find(r => r.id === jobId);
+      const prev = weeklyWork(j, selectedWeek);
+      const fd = new FormData(e.target);
+      const done = Number(fd.get('done'));
+      const approved = Number(fd.get('approved'));
+      if (approved > done) {
+        showToast('Approved quantity cannot exceed completed quantity.', 'warning');
+        return;
+      }
+      j.done = roundQty(j.done + done - prev.done);
+      j.approved = roundQty(j.approved + approved - prev.approved);
+      j.weeks = j.weeks || {};
+      j.weeks[selectedWeek] = {
+        ...prev,
+        done,
+        approved,
+        rate: toCents(fd.get('rate')),
+        subRate: toCents(fd.get('subRate'))
+      };
+      closeModal();
+      persist(`Weekly work saved for ${selectedWeek}.`);
+    }
+
+    function openSubAllocationModal(jobId) {
+      const j = state.jobs.find(r => r.id === jobId);
+      const w = weeklyWork(j, selectedWeek);
+      openModal(`Assign Subcontractor Payables — ${j.name}`, `
+        <form onsubmit="saveSubAllocation(event, '${j.id}')" class="space-y-4 text-xs">
+          <p class="text-slate-600">Approved work this week: <strong>${measured(j, w.approved)}</strong></p>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Subcontractor / Crew *</label>
+            <select name="subId" required class="w-full px-3 py-2 rounded-xl border border-[#dbe3ed] bg-white">
+              ${state.team.map(m => `<option value="${m.id}">${m.name}</option>`).join('')}
+            </select>
+          </div>
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Allocated Quantity (${jobUnit(j)})</label>
+              <input name="qty" type="number" step="0.01" min="0" max="${w.approved}" value="${w.approved}" required class="w-full px-3 py-2 rounded-xl border border-[#dbe3ed]" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Sub Rate / ${jobUnit(j)} ($)</label>
+              <input name="rate" type="number" step="0.01" min="0" value="${(weeklySubRate(j, selectedWeek) / 100).toFixed(2)}" required class="w-full px-3 py-2 rounded-xl border border-[#dbe3ed]" />
+            </div>
+          </div>
+          <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-[#dbe3ed] font-semibold">Cancel</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-[#10b981] text-white font-bold">Save Allocation</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function saveSubAllocation(e, jobId) {
+      e.preventDefault();
+      const j = state.jobs.find(r => r.id === jobId);
+      const w = weeklyWork(j, selectedWeek);
+      const fd = new FormData(e.target);
+      w.subAllocations = [{ subId: fd.get('subId'), qty: Number(fd.get('qty')), rate: toCents(fd.get('rate')) }];
+      closeModal();
+      persist('Subcontractor payable allocation saved.');
+    }
+
+    function draftWeeklyCustomerInvoice(jobId) {
+      const j = state.jobs.find(r => r.id === jobId);
+      const avail = weeklyAvailable(j, selectedWeek);
+      const rate = weeklyRate(j, selectedWeek);
+      if (avail <= 0) return;
+
+      const nextId = state.invoices.reduce((m, i) => Math.max(m, i.id), 0) + 1;
+      state.invoices.push({
+        id: nextId,
+        reference: 'INV-' + String(nextId).padStart(4, '0'),
+        job: j.id,
+        week: selectedWeek,
+        qty: avail,
+        unit: jobUnit(j),
+        rate,
+        date: dayOffset(0),
+        due: dayOffset(30),
+        customer: j.customer,
+        project: j.name,
+        location: '',
+        issued: false,
+        paid: 0,
+        payments: [],
+        lines: [{ code: '', description: `${j.name} (Week of ${selectedWeek})`, qty: avail, unit: jobUnit(j).toUpperCase(), rate }]
+      });
+      currentTab = 'invoices';
+      persist(`Draft invoice INV-${String(nextId).padStart(4, '0')} created from weekly billing.`);
+    }
+
+    function openWeeklyExpensesModal() {
+      const exp = (state.weeklyExpenses && state.weeklyExpenses[selectedWeek]) || { subCost: 0, otherCost: 0 };
+      openModal(`Weekly Costs — Week of ${selectedWeek}`, `
+        <form onsubmit="saveWeeklyExpenses(event)" class="space-y-4 text-xs">
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Subcontractor Costs ($)</label>
+              <input name="subCost" type="number" step="0.01" min="0" value="${(exp.subCost / 100).toFixed(2)}" required class="w-full px-3 py-2 rounded-xl border border-[#dbe3ed]" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Other Direct Costs ($)</label>
+              <input name="otherCost" type="number" step="0.01" min="0" value="${(exp.otherCost / 100).toFixed(2)}" required class="w-full px-3 py-2 rounded-xl border border-[#dbe3ed]" />
+            </div>
+          </div>
+          <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-[#dbe3ed] font-semibold">Cancel</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-[#10b981] text-white font-bold">Save Weekly Costs</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function saveWeeklyExpenses(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      state.weeklyExpenses = state.weeklyExpenses || {};
+      state.weeklyExpenses[selectedWeek] = {
+        subCost: toCents(fd.get('subCost')),
+        otherCost: toCents(fd.get('otherCost'))
+      };
+      closeModal();
+      persist('Weekly expenses saved.');
+    }
+
+    function openReceivedInvoiceModal() {
+      openModal('Log Invoice Received from Contractor', `
+        <form onsubmit="saveReceivedInvoice(event)" class="space-y-4 text-xs">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Contractor / Sub *</label>
+              <input name="contractor" required placeholder="e.g., Carlos Mendez Crew" class="w-full px-3 py-2 rounded-xl border border-[#dbe3ed]" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Invoice Number *</label>
+              <input name="reference" required placeholder="CM-8840" class="w-full px-3 py-2 rounded-xl border border-[#dbe3ed]" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Date Received *</label>
+              <input name="receivedOn" type="date" value="${selectedWeek}" required class="w-full px-3 py-2 rounded-xl border border-[#dbe3ed]" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Amount ($) *</label>
+              <input name="amount" type="number" step="0.01" min="0.01" required placeholder="4200.00" class="w-full px-3 py-2 rounded-xl border border-[#dbe3ed]" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Classification</label>
+              <select name="type" class="w-full px-3 py-2 rounded-xl border border-[#dbe3ed] bg-white">
+                <option value="cost">Approved Cost</option>
+                <option value="review">Needs Review</option>
+                <option value="record">Reference Only</option>
+              </select>
+            </div>
+          </div>
+          <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-[#dbe3ed] font-semibold">Cancel</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-[#10b981] text-white font-bold">Save Received Invoice</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function saveReceivedInvoice(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const contractor = fd.get('contractor').trim();
+      const reference = fd.get('reference').trim();
+      const dup = (state.receivedInvoices || []).some(r => r.contractor.toLowerCase() === contractor.toLowerCase() && r.reference.toLowerCase() === reference.toLowerCase());
+      if (dup) {
+        showToast('Duplicate contractor invoice number detected.', 'warning');
+        return;
+      }
+      (state.receivedInvoices = state.receivedInvoices || []).unshift({
+        contractor,
+        reference,
+        receivedOn: fd.get('receivedOn'),
+        amount: toCents(fd.get('amount')),
+        type: fd.get('type'),
+        location: ''
+      });
+      closeModal();
+      persist('Contractor invoice logged.');
+    }
+
+    // =========================================================================
+    // VIEW 5: INVOICES, BUILDER, PDF SHEET & PAYMENTS
+    // =========================================================================
+    function renderInvoices() {
+      const q = invoiceSearch.trim().toLowerCase();
+      const filtered = [...state.invoices].reverse().filter(inv => {
+        const st = invoiceStatus(inv).toLowerCase();
+        const matchText = !q || [invoiceNumber(inv), inv.customer, inv.project].some(v => String(v || '').toLowerCase().includes(q));
+        const matchStatus = invoiceStatusFilter === 'all' ||
+          (invoiceStatusFilter === 'pending' ? inv.issued && invoiceBalance(inv) > 0 : st === invoiceStatusFilter);
+        return matchText && matchStatus;
+      });
+
+      return `
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-extrabold text-[#17253a]">Customer Invoices & Receivables</h2>
+            <p class="text-xs text-slate-500">Issue itemized invoices, preview/save PDF sheets, and record payments</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="exportInvoicesCSV()" class="px-3.5 py-2 rounded-xl border border-[#dbe3ed] bg-white hover:bg-slate-50 text-xs font-semibold">
+              <i class="fa-solid fa-file-csv text-emerald-600 mr-1"></i> Export CSV
+            </button>
+            <button onclick="navigateTo('create')" class="px-4 py-2 rounded-xl bg-[#10b981] hover:bg-[#059669] text-white text-xs font-bold shadow-xs">
+              + New Invoice
+            </button>
+          </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="bg-white p-4 rounded-2xl border border-[#dbe3ed] shadow-2xs flex flex-col sm:flex-row gap-3 justify-between">
+          <input type="text" value="${invoiceSearch}" oninput="invoiceSearch = this.value; render();" placeholder="Search invoice #, customer, or project..." class="w-full sm:w-72 px-3.5 py-2 rounded-xl border border-[#dbe3ed] text-xs outline-none focus:border-emerald-500" />
+          <div class="inline-flex flex-wrap rounded-xl bg-slate-100 p-1 text-xs font-semibold">
+            ${[['all', 'All'], ['pending', 'Awaiting Payment'], ['overdue', 'Overdue'], ['paid', 'Paid'], ['draft', 'Draft']].map(([id, lbl]) => `
+              <button onclick="invoiceStatusFilter = '${id}'; render();" class="px-3 py-1 rounded-lg transition ${invoiceStatusFilter === id ? 'bg-white text-[#17253a] shadow-2xs' : 'text-slate-600 hover:text-[#17253a]'}">${lbl}</button>
+            `).join('')}
+          </div>
+        </div>
+
+        <!-- Table -->
+        <div class="bg-white rounded-2xl border border-[#dbe3ed] shadow-2xs overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 text-[11px] font-bold text-slate-500 uppercase tracking-wider border-b border-[#dbe3ed]">
+                  <th class="py-3.5 px-5">Invoice / Customer</th>
+                  <th class="py-3.5 px-4">Project</th>
+                  <th class="py-3.5 px-4">Due Date</th>
+                  <th class="py-3.5 px-4">Total</th>
+                  <th class="py-3.5 px-4">Balance</th>
+                  <th class="py-3.5 px-4">Status</th>
+                  <th class="py-3.5 px-5 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 text-xs">
+                ${filtered.map(inv => {
+                  const st = invoiceStatus(inv);
+                  return `
+                    <tr class="hover:bg-slate-50/70">
+                      <td class="py-3.5 px-5">
+                        <div class="font-mono font-extrabold text-[#17253a]">${invoiceNumber(inv)}</div>
+                        <div class="text-[11px] text-slate-500">${inv.customer}</div>
+                      </td>
+                      <td class="py-3.5 px-4 font-semibold text-slate-700">${inv.project}</td>
+                      <td class="py-3.5 px-4 font-mono text-[11px] text-slate-500">${inv.due}</td>
+                      <td class="py-3.5 px-4 font-bold text-[#17253a]">${money(invoiceAmount(inv))}</td>
+                      <td class="py-3.5 px-4 font-bold ${invoiceBalance(inv) > 0 ? 'text-amber-700' : 'text-slate-500'}">${money(invoiceBalance(inv))}</td>
+                      <td class="py-3.5 px-4">${statusPill(st)}</td>
+                      <td class="py-3.5 px-5 text-right space-x-1 whitespace-nowrap">
+                        <button onclick="openInvoicePreviewModal(${inv.id})" class="px-2.5 py-1.5 rounded-lg border border-[#dbe3ed] bg-white hover:bg-slate-50 font-semibold">View / PDF</button>
+                        ${!inv.issued ? `<button onclick="issueDraftInvoice(${inv.id})" class="px-2.5 py-1.5 rounded-lg bg-[#162e48] text-white font-bold">Issue</button>` : ''}
+                        ${inv.issued && invoiceBalance(inv) > 0 ? `<button onclick="openPaymentModal(${inv.id})" class="px-2.5 py-1.5 rounded-lg bg-[#10b981] text-white font-bold">Record Payment</button>` : ''}
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderCreateInvoice() {
+      const inv = editingInvoice || {
+        customer: '',
+        project: state.jobs[0]?.name || '',
+        date: dayOffset(0),
+        due: dayOffset(30),
+        lines: [{ code: 'MN-DB01', description: 'Directional Bore & Conduit Placement', qty: 500, unit: 'FT', rate: 800 }]
+      };
+
+      return `
+        <div class="max-w-3xl mx-auto bg-white rounded-2xl border border-[#dbe3ed] p-6 shadow-2xs space-y-5">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+            <div>
+              <h2 class="text-base font-extrabold text-[#17253a]">Create Customer Invoice</h2>
+              <p class="text-xs text-slate-500">Add custom items or insert directly from the Metronet 2026 Rate Sheet</p>
+            </div>
+            <button onclick="navigateTo('invoices')" class="text-xs font-semibold text-slate-500 hover:text-slate-800">← Back to Invoices</button>
+          </div>
+
+          <form onsubmit="saveCreatedInvoice(event)" class="space-y-4 text-xs">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Bill To Customer *</label>
+                <input name="customer" required value="${inv.customer}" placeholder="e.g., Sample Fiber Co." class="w-full px-3 py-2 rounded-xl border border-[#dbe3ed]" />
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Project Name *</label>
+                <input name="project" required value="${inv.project}" placeholder="e.g., North McAllen Fiber" class="w-full px-3 py-2 rounded-xl border border-[#dbe3ed]" />
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Invoice Date *</label>
+                <input name="date" type="date" required value="${inv.date}" class="w-full px-3 py-2 rounded-xl border border-[#dbe3ed]" />
+              </div>
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">Due Date *</label>
+                <input name="due" type="date" required value="${inv.due}" class="w-full px-3 py-2 rounded-xl border border-[#dbe3ed]" />
+              </div>
+            </div>
+
+            <!-- Metronet Rate Quick-Add -->
+            <div class="bg-slate-50 p-3.5 rounded-xl border border-[#dbe3ed] flex flex-wrap items-center gap-2">
+              <span class="font-bold text-[#17253a]">Metronet 2026 Rate Sheet:</span>
+              <select id="inv-mn-select" class="flex-1 min-w-[200px] px-2.5 py-1.5 rounded-lg border border-[#dbe3ed] bg-white">
+                <option value="">Choose rate code to insert...</option>
+                ${METRONET_2026_RATES.map(r => `<option value="${r.code}">${r.code} · ${r.description} (${money(r.rate)}/${r.unit})</option>`).join('')}
+              </select>
+              <button type="button" onclick="insertMetronetLine()" class="px-3 py-1.5 rounded-lg bg-[#162e48] text-white font-bold">+ Insert Line</button>
+            </div>
+
+            <!-- Line Items -->
+            <div class="space-y-2" id="builder-lines">
+              ${inv.lines.map(l => renderBuilderLineHtml(l)).join('')}
+            </div>
+
+            <div class="flex items-center justify-between pt-2">
+              <button type="button" onclick="document.getElementById('builder-lines').insertAdjacentHTML('beforeend', renderBuilderLineHtml({ code: '', description: '', qty: 1, unit: 'EA', rate: 0 }))" class="text-xs font-bold text-emerald-700 hover:underline">
+                + Add Custom Line Item
+              </button>
+              <div class="text-sm font-extrabold text-[#17253a]">
+                Total: <span id="builder-total-display" class="text-emerald-600">${money(sum(inv.lines, lineTotal))}</span>
+              </div>
+            </div>
+
+            <div class="pt-4 border-t border-slate-100 flex justify-end gap-2">
+              <button type="submit" name="mode" value="draft" class="px-4 py-2 rounded-xl border border-[#dbe3ed] font-bold">Save as Draft</button>
+              <button type="submit" name="mode" value="issue" class="px-5 py-2 rounded-xl bg-[#10b981] text-white font-bold shadow-xs">Issue Invoice</button>
+            </div>
+          </form>
+        </div>
+      `;
+    }
+
+    function renderBuilderLineHtml(line) {
+      return `
+        <div class="b-line grid grid-cols-12 gap-2 items-center bg-slate-50/70 p-2.5 rounded-xl border border-slate-200">
+          <input value="${line.code || ''}" placeholder="Code" class="b-code col-span-2 px-2 py-1.5 rounded-lg border border-[#dbe3ed] bg-white font-mono" />
+          <input value="${line.description || ''}" required placeholder="Work item description" class="b-desc col-span-4 px-2 py-1.5 rounded-lg border border-[#dbe3ed] bg-white" />
+          <input type="number" step="0.01" min="0.01" value="${line.qty || 1}" oninput="updateBuilderTotal()" class="b-qty col-span-2 px-2 py-1.5 rounded-lg border border-[#dbe3ed] bg-white text-right" />
+          <input value="${line.unit || 'FT'}" placeholder="Unit" class="b-unit col-span-1 px-2 py-1.5 rounded-lg border border-[#dbe3ed] bg-white text-center" />
+          <input type="number" step="0.01" min="0" value="${((line.rate || 0) / 100).toFixed(2)}" oninput="updateBuilderTotal()" class="b-rate col-span-2 px-2 py-1.5 rounded-lg border border-[#dbe3ed] bg-white text-right" />
+          <button type="button" onclick="this.closest('.b-line').remove(); updateBuilderTotal();" class="col-span-1 text-center text-rose-500 hover:text-rose-700"><i class="fa-solid fa-trash-can"></i></button>
+        </div>
+      `;
+    }
+
+    function insertMetronetLine() {
+      const code = document.getElementById('inv-mn-select').value;
+      const spec = METRONET_2026_RATES.find(r => r.code === code);
+      if (!spec) return;
+      document.getElementById('builder-lines').insertAdjacentHTML('beforeend', renderBuilderLineHtml({
+        code: spec.code,
+        description: spec.description,
+        qty: 100,
+        unit: spec.unit,
+        rate: spec.rate
+      }));
+      updateBuilderTotal();
+    }
+
+    function updateBuilderTotal() {
+      let total = 0;
+      document.querySelectorAll('.b-line').forEach(row => {
+        const q = Number(row.querySelector('.b-qty').value) || 0;
+        const r = toCents(row.querySelector('.b-rate').value);
+        total += Math.round(q * r);
+      });
+      const disp = document.getElementById('builder-total-display');
+      if (disp) disp.textContent = money(total);
+    }
+
+    function saveCreatedInvoice(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const issueNow = e.submitter?.value === 'issue';
+      const lines = [];
+      document.querySelectorAll('.b-line').forEach(row => {
+        lines.push({
+          code: row.querySelector('.b-code').value.trim(),
+          description: row.querySelector('.b-desc').value.trim(),
+          qty: Number(row.querySelector('.b-qty').value) || 1,
+          unit: row.querySelector('.b-unit').value.trim() || 'EA',
+          rate: toCents(row.querySelector('.b-rate').value)
+        });
+      });
+
+      const nextId = state.invoices.reduce((m, i) => Math.max(m, i.id), 0) + 1;
+      state.invoices.push({
+        id: nextId,
+        reference: 'INV-' + String(nextId).padStart(4, '0'),
+        job: '',
+        qty: 0,
+        unit: '',
+        rate: 0,
+        date: fd.get('date'),
+        due: fd.get('due'),
+        customer: fd.get('customer').trim(),
+        project: fd.get('project').trim(),
+        issued: issueNow,
+        paid: 0,
+        payments: [],
+        lines
+      });
+
+      currentTab = 'invoices';
+      persist(issueNow ? 'Invoice issued.' : 'Invoice saved as draft.');
+    }
+
+    function issueDraftInvoice(invId) {
+      const inv = state.invoices.find(i => i.id === invId);
+      if (!inv) return;
+      inv.issued = true;
+      persist(`${invoiceNumber(inv)} issued.`);
+    }
+
+    function openRecordJobInvoiceModal(jobId) {
+      const j = state.jobs.find(r => r.id === jobId);
+      openModal(`Record Invoice — ${j.name}`, `
+        <form onsubmit="saveRecordedJobInvoice(event, '${j.id}')" class="space-y-4 text-xs">
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Invoice Number *</label>
+              <input name="reference" required placeholder="INV-0004" class="w-full px-3 py-2 rounded-xl border border-[#dbe3ed]" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Invoice Total ($) *</label>
+              <input name="total" type="number" step="0.01" min="0.01" required placeholder="12500.00" class="w-full px-3 py-2 rounded-xl border border-[#dbe3ed]" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Invoice Date *</label>
+              <input name="date" type="date" value="${dayOffset(0)}" required class="w-full px-3 py-2 rounded-xl border border-[#dbe3ed]" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Due Date *</label>
+              <input name="due" type="date" value="${dayOffset(30)}" required class="w-full px-3 py-2 rounded-xl border border-[#dbe3ed]" />
+            </div>
+          </div>
+          <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-[#dbe3ed] font-semibold">Cancel</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-[#10b981] text-white font-bold">Record Invoice</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function saveRecordedJobInvoice(e, jobId) {
+      e.preventDefault();
+      const j = state.jobs.find(r => r.id === jobId);
+      const fd = new FormData(e.target);
+      const total = toCents(fd.get('total'));
+      const nextId = state.invoices.reduce((m, i) => Math.max(m, i.id), 0) + 1;
+      state.invoices.push({
+        id: nextId,
+        reference: fd.get('reference').trim(),
+        job: j.id,
+        qty: 0,
+        date: fd.get('date'),
+        due: fd.get('due'),
+        customer: j.customer,
+        project: j.name,
+        issued: true,
+        paid: 0,
+        payments: [],
+        lines: [{ code: '', description: `${j.name} — Recorded Invoice`, qty: 1, unit: 'JOB', rate: total }]
+      });
+      closeModal();
+      persist('Invoice recorded against job.');
+    }
+
+    function openInvoicePreviewModal(invId) {
+      const inv = state.invoices.find(i => i.id === invId);
+      if (!inv) return;
+      openModal(`${invoiceNumber(inv)} — Document Sheet`, `
+        <div id="invoice-print-sheet" class="space-y-6 text-xs text-slate-900">
+          <div class="flex justify-between items-start border-b border-slate-200 pb-4">
+            <div>
+              <div class="text-lg font-extrabold text-[#101b2e]">${state.company.name}</div>
+              <pre class="font-sans text-[11px] text-slate-500 mt-1 whitespace-pre-wrap">${state.company.sender}</pre>
+            </div>
+            <div class="text-right">
+              <div class="text-xl font-extrabold uppercase tracking-tight">${inv.issued ? 'Invoice' : 'Draft Invoice'}</div>
+              <div class="font-mono font-bold text-emerald-700 mt-0.5">${invoiceNumber(inv)}</div>
+              <div class="text-[11px] text-slate-500 mt-1">Date: ${inv.date} · Due: ${inv.due}</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <div class="text-[10px] font-bold uppercase text-slate-400">Bill To</div>
+              <div class="font-bold text-sm mt-0.5">${inv.customer}</div>
+            </div>
+            <div class="text-right">
+              <div class="text-[10px] font-bold uppercase text-slate-400">Project</div>
+              <div class="font-bold text-sm mt-0.5">${inv.project}</div>
+            </div>
+          </div>
+
+          <table class="w-full text-left border-collapse border border-slate-200">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-[10px] uppercase text-slate-600">
+                <th class="p-2.5">Code</th>
+                <th class="p-2.5">Description</th>
+                <th class="p-2.5 text-right">Qty</th>
+                <th class="p-2.5 text-right">Rate</th>
+                <th class="p-2.5 text-right">Total</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200">
+              ${invoiceLines(inv).map(l => `
+                <tr>
+                  <td class="p-2.5 font-mono">${l.code || '—'}</td>
+                  <td class="p-2.5 font-medium">${l.description}</td>
+                  <td class="p-2.5 text-right">${qtyFmt(l.qty)} ${l.unit || ''}</td>
+                  <td class="p-2.5 text-right">${money(l.rate)}</td>
+                  <td class="p-2.5 text-right font-bold">${money(lineTotal(l))}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+
+          <div class="flex justify-end">
+            <div class="w-60 space-y-1.5 text-xs">
+              <div class="flex justify-between"><span>Invoice Total:</span><strong>${money(invoiceAmount(inv))}</strong></div>
+              <div class="flex justify-between text-emerald-700"><span>Payments Collected:</span><strong>${money(inv.paid)}</strong></div>
+              <div class="flex justify-between text-sm font-extrabold border-t border-slate-200 pt-1.5"><span>Balance Due:</span><span>${money(invoiceBalance(inv))}</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-6 pt-4 border-t border-slate-100 flex flex-wrap justify-between gap-2 no-print">
+          <button onclick="window.print()" class="px-4 py-2 rounded-xl border border-[#dbe3ed] hover:bg-slate-50 text-xs font-bold">
+            <i class="fa-solid fa-print mr-1"></i> Print / Save PDF
+          </button>
+          <div class="flex gap-2">
+            ${inv.issued && invoiceBalance(inv) > 0 ? `<button onclick="closeModal(); openPaymentModal(${inv.id})" class="px-4 py-2 rounded-xl bg-[#10b981] text-white text-xs font-bold">Record Payment</button>` : ''}
+            <button onclick="closeModal()" class="px-4 py-2 rounded-xl bg-[#162e48] text-white text-xs font-bold">Close</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function openPaymentModal(invId) {
+      const inv = state.invoices.find(i => i.id === invId);
+      const bal = invoiceBalance(inv);
+      openModal(`Record Payment — ${invoiceNumber(inv)}`, `
+        <form onsubmit="savePayment(event, ${inv.id})" class="space-y-4 text-xs">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Amount ($) *</label>
+              <input name="amount" type="number" step="0.01" min="0.01" max="${(bal / 100).toFixed(2)}" value="${(bal / 100).toFixed(2)}" required class="w-full px-3 py-2 rounded-xl border border-[#dbe3ed]" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Payment Date *</label>
+              <input name="date" type="date" value="${dayOffset(0)}" required class="w-full px-3 py-2 rounded-xl border border-[#dbe3ed]" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">ACH / Check Ref</label>
+              <input name="ref" placeholder="ACH-9012" class="w-full px-3 py-2 rounded-xl border border-[#dbe3ed]" />
+            </div>
+          </div>
+          <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-[#dbe3ed] font-semibold">Cancel</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-[#10b981] text-white font-bold">Post Payment to Ledger</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function savePayment(e, invId) {
+      e.preventDefault();
+      const inv = state.invoices.find(i => i.id === invId);
+      const fd = new FormData(e.target);
+      const paidCents = toCents(fd.get('amount'));
+      const ref = fd.get('ref').trim();
+      inv.paid += paidCents;
+      (inv.payments = inv.payments || []).push({ date: fd.get('date'), reference: ref, amount: paidCents });
+
+      // Automatically record in Financial Ledger
+      state.ledger.unshift({
+        id: 'tx-' + Date.now(),
+        date: fd.get('date'),
+        type: 'Income',
+        category: 'Client Invoice Payment',
+        jobId: inv.job || '',
+        note: `Payment received for ${invoiceNumber(inv)} (${inv.customer}${ref ? ' · ' + ref : ''})`,
+        amount: paidCents
+      });
+
+      closeModal();
+      persist(`Payment of ${money(paidCents)} recorded & posted to Financial Ledger.`);
+    }
+
+    // =========================================================================
+    // VIEW 6: SUBCONTRACTORS & CREWS
+    // =========================================================================
+    function renderTeam() {
+      const totalSentToSubs = sum(state.team, m => sum(m.sentInvoices || [], s => s.amount));
+
+      return `
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-extrabold text-[#17253a]">Subcontractors & Field Crews</h2>
+            <p class="text-xs text-slate-500">Total invoices sent to subs: <strong class="text-[#17253a]">${money(totalSentToSubs)}</strong></p>
+          </div>
+          <button onclick="openAddSubModal()" class="px-4 py-2 rounded-xl bg-[#10b981] hover:bg-[#059669] text-white text-xs font-bold shadow-xs">
+            + New Subcontractor
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          ${state.team.map(m => {
+            const sent = m.sentInvoices || [];
+            return `
+              <div class="bg-white rounded-2xl border border-[#dbe3ed] p-5 shadow-2xs flex flex-col justify-between space-y-4">
+                <div>
+                  <div class="font-extrabold text-sm text-[#17253a]">${m.name}</div>
+                  <div class="text-xs font-semibold text-emerald-700 mt-0.5">${m.role}</div>
+                  <div class="text-[11px] text-slate-500 mt-2">${m.contact}</div>
+                  <div class="mt-4 pt-3 border-t border-slate-100 flex justify-between text-xs">
+                    <span class="text-slate-500">Invoices Sent (${sent.length})</span>
+                    <strong class="text-[#17253a]">${money(sum(sent, s => s.amount))}</strong>
+                  </div>
+                </div>
+                <div class="flex gap-2">
+                  <button onclick="openLogSubInvoiceModal('${m.id}')" class="flex-1 py-2 rounded-xl bg-[#162e48] text-white text-xs font-bold">+ Log Sent Invoice</button>
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    function openAddSubModal() {
+      openModal('Add Subcontractor / Crew', `
+        <form onsubmit="saveNewSub(event)" class="space-y-4 text-xs">
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Subcontractor / Crew Name *</label>
+            <input name="name" required placeholder="e.g., Rio Grande Civil & Bore LLC" class="w-full px-3 py-2 rounded-xl border border-[#dbe3ed]" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Trade / Specialty *</label>
+            <input name="role" required placeholder="e.g., Directional Boring & Vaults" class="w-full px-3 py-2 rounded-xl border border-[#dbe3ed]" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Contact Email & Phone *</label>
+            <input name="contact" required placeholder="dispatch@rgvcivil.us · (956) 555-0199" class="w-full px-3 py-2 rounded-xl border border-[#dbe3ed]" />
+          </div>
+          <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-[#dbe3ed] font-semibold">Cancel</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-[#10b981] text-white font-bold">Save Subcontractor</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function saveNewSub(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      state.team.push({
+        id: 'sub-' + Date.now(),
+        name: fd.get('name').trim(),
+        role: fd.get('role').trim(),
+        contact: fd.get('contact').trim(),
+        sentInvoices: []
+      });
+      closeModal();
+      persist('Subcontractor added.');
+    }
+
+    function openLogSubInvoiceModal(subId) {
+      const m = state.team.find(r => r.id === subId);
+      openModal(`Log Invoice Sent to ${m.name}`, `
+        <form onsubmit="saveSubSentInvoice(event, '${m.id}')" class="space-y-4 text-xs">
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Reference # *</label>
+              <input name="reference" required placeholder="SUB-109" class="w-full px-3 py-2 rounded-xl border border-[#dbe3ed]" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Amount ($) *</label>
+              <input name="amount" type="number" step="0.01" min="0.01" required placeholder="3500.00" class="w-full px-3 py-2 rounded-xl border border-[#dbe3ed]" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Job Location</label>
+              <input name="location" placeholder="North McAllen" class="w-full px-3 py-2 rounded-xl border border-[#dbe3ed]" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Date Sent *</label>
+              <input name="date" type="date" value="${dayOffset(0)}" required class="w-full px-3 py-2 rounded-xl border border-[#dbe3ed]" />
+            </div>
+          </div>
+          <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-[#dbe3ed] font-semibold">Cancel</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-[#10b981] text-white font-bold">Save Record</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function saveSubSentInvoice(e, subId) {
+      e.preventDefault();
+      const m = state.team.find(r => r.id === subId);
+      const fd = new FormData(e.target);
+      (m.sentInvoices = m.sentInvoices || []).push({
+        reference: fd.get('reference').trim(),
+        amount: toCents(fd.get('amount')),
+        location: fd.get('location').trim(),
+        date: fd.get('date')
+      });
+      closeModal();
+      persist('Subcontractor invoice logged.');
+    }
+
+    // =========================================================================
+    // VIEW 7: FINANCIAL LEDGER & JOB PROFIT
+    // =========================================================================
+    function renderLedger() {
+      const inflows = sum(state.ledger.filter(t => t.amount > 0), t => t.amount);
+      const outflows = sum(state.ledger.filter(t => t.amount < 0), t => Math.abs(t.amount));
+      const net = inflows - outflows;
+
+      const chrono = [...state.ledger].reverse();
+      let bal = 0;
+      const runMap = {};
+      chrono.forEach(t => { bal += t.amount; runMap[t.id] = bal; });
+
+      const visible = state.ledger.filter(t => ledgerFilter === 'all' || t.type === ledgerFilter);
+
+      return `
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="bg-white p-4 rounded-2xl border border-[#dbe3ed] shadow-2xs">
+            <div class="text-xs font-semibold text-slate-500">Ledger Income (Cash In)</div>
+            <div class="text-xl font-extrabold text-emerald-600 mt-1">+${money(inflows)}</div>
+          </div>
+          <div class="bg-white p-4 rounded-2xl border border-[#dbe3ed] shadow-2xs">
+            <div class="text-xs font-semibold text-slate-500">Payouts & Direct Costs</div>
+            <div class="text-xl font-extrabold text-rose-600 mt-1">-${money(outflows)}</div>
+          </div>
+          <div class="bg-[#101b2e] text-white p-4 rounded-2xl border border-[#27374e] shadow-2xs">
+            <div class="text-xs font-semibold text-slate-400">Net Cash Balance</div>
+            <div class="text-xl font-extrabold text-[#56e1c1] mt-1">${money(net)}</div>
+          </div>
+        </div>
+
+        <div class="bg-white p-4 rounded-2xl border border-[#dbe3ed] shadow-2xs flex flex-wrap items-center justify-between gap-3">
+          <div class="inline-flex flex-wrap rounded-xl bg-slate-100 p-1 text-xs font-semibold">
+            ${['all', 'Income', 'Subcontractor Payout', 'Direct Cost', 'Adjustment'].map(tp => `
+              <button onclick="ledgerFilter = '${tp}'; render();" class="px-3 py-1 rounded-lg transition ${ledgerFilter === tp ? 'bg-white text-[#17253a] shadow-2xs' : 'text-slate-600 hover:text-[#17253a]'}">${tp === 'all' ? 'All Entries' : tp}</button>
+            `).join('')}
+          </div>
+          <button onclick="openLedgerEntryModal()" class="px-4 py-2 rounded-xl bg-[#10b981] hover:bg-[#059669] text-white text-xs font-bold shadow-xs">
+            + Add Ledger Entry
+          </button>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-[#dbe3ed] shadow-2xs overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 text-[11px] font-bold text-slate-500 uppercase tracking-wider border-b border-[#dbe3ed]">
+                  <th class="py-3.5 px-5">Date</th>
+                  <th class="py-3.5 px-4">Type</th>
+                  <th class="py-3.5 px-4">Description</th>
+                  <th class="py-3.5 px-4 text-right">Amount</th>
+                  <th class="py-3.5 px-5 text-right">Running Balance</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 text-xs">
+                ${visible.map(tx => `
+                  <tr class="hover:bg-slate-50/70">
+                    <td class="py-3.5 px-5 font-mono text-[11px] text-slate-500">${tx.date}</td>
+                    <td class="py-3.5 px-4">${statusPill(tx.type)}</td>
+                    <td class="py-3.5 px-4">
+                      <div class="font-bold text-[#17253a]">${tx.note}</div>
+                      <div class="text-[11px] text-slate-400">${tx.category}</div>
+                    </td>
+                    <td class="py-3.5 px-4 text-right font-extrabold ${tx.amount >= 0 ? 'text-emerald-600' : 'text-[#17253a]'}">
+                      ${tx.amount >= 0 ? '+' : ''}${money(tx.amount)}
+                    </td>
+                    <td class="py-3.5 px-5 text-right font-mono text-[11px] font-semibold text-slate-600">${money(runMap[tx.id])}</td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function openLedgerEntryModal() {
+      openModal('Log Financial Ledger Transaction', `
+        <form onsubmit="saveLedgerEntry(event)" class="space-y-4 text-xs">
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Entry Type *</label>
+              <select name="type" class="w-full px-3 py-2 rounded-xl border border-[#dbe3ed] bg-white">
+                <option value="Income">Income (+)</option>
+                <option value="Subcontractor Payout">Subcontractor Payout (-)</option>
+                <option value="Direct Cost">Direct Cost (-)</option>
+                <option value="Adjustment">Adjustment (+/-)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Amount ($) *</label>
+              <input name="amount" type="number" step="0.01" min="0.01" required placeholder="1500.00" class="w-full px-3 py-2 rounded-xl border border-[#dbe3ed]" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Date *</label>
+              <input name="date" type="date" value="${dayOffset(0)}" required class="w-full px-3 py-2 rounded-xl border border-[#dbe3ed]" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Linked Job</label>
+              <select name="jobId" class="w-full px-3 py-2 rounded-xl border border-[#dbe3ed] bg-white">
+                <option value="">None</option>
+                ${state.jobs.map(j => `<option value="${j.id}">${j.name}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="block font-bold text-slate-700 mb-1">Description / Note *</label>
+            <input name="note" required placeholder="e.g., Reel delivery or subcontractor milestone payout" class="w-full px-3 py-2 rounded-xl border border-[#dbe3ed]" />
+          </div>
+          <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-[#dbe3ed] font-semibold">Cancel</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-[#10b981] text-white font-bold">Record Entry</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function saveLedgerEntry(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const type = fd.get('type');
+      const raw = Math.abs(toCents(fd.get('amount')));
+      const signed = ['Subcontractor Payout', 'Direct Cost'].includes(type) ? -raw : raw;
+      state.ledger.unshift({
+        id: 'tx-' + Date.now(),
+        date: fd.get('date'),
+        type,
+        category: type,
+        jobId: fd.get('jobId'),
+        note: fd.get('note').trim(),
+        amount: signed
+      });
+      closeModal();
+      persist('Ledger entry recorded.');
+    }
+
+    function renderProfit() {
+      return `
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-extrabold text-[#17253a]">Job Profit, Gross Margins & Exports</h2>
+            <p class="text-xs text-slate-500">Approved revenue minus subcontractor labor and direct material/permit costs</p>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="exportInvoicesCSV()" class="px-3.5 py-2 rounded-xl border border-[#dbe3ed] bg-white hover:bg-slate-50 text-xs font-semibold">
+              <i class="fa-solid fa-file-csv text-emerald-600 mr-1"></i> Download Invoices CSV
+            </button>
+            <button onclick="exportRecordsJSON()" class="px-3.5 py-2 rounded-xl bg-[#162e48] text-white text-xs font-bold">
+              <i class="fa-solid fa-download mr-1"></i> Backup Workspace JSON
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-[#dbe3ed] shadow-2xs overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 text-[11px] font-bold text-slate-500 uppercase tracking-wider border-b border-[#dbe3ed]">
+                  <th class="py-3.5 px-5">Job</th>
+                  <th class="py-3.5 px-4 text-right">Approved Revenue</th>
+                  <th class="py-3.5 px-4 text-right">Subcontractor Cost</th>
+                  <th class="py-3.5 px-4 text-right">Other Direct Costs</th>
+                  <th class="py-3.5 px-4 text-right">Gross Profit</th>
+                  <th class="py-3.5 px-4 text-right">Margin</th>
+                  <th class="py-3.5 px-5 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 text-xs">
+                ${state.jobs.map(j => {
+                  const rev = Math.round(j.approved * j.rate);
+                  const subCost = Math.round(j.approved * j.sub);
+                  const other = j.cost ?? 0;
+                  const profit = rev - subCost - other;
+                  const margin = rev > 0 ? ((profit / rev) * 100).toFixed(1) : '0.0';
+
+                  return `
+                    <tr class="hover:bg-slate-50/70">
+                      <td class="py-3.5 px-5 font-bold text-[#17253a]">${j.name}<div class="text-[11px] font-normal text-slate-500">${measured(j, j.approved)} approved</div></td>
+                      <td class="py-3.5 px-4 text-right font-semibold text-[#17253a]">${money(rev)}</td>
+                      <td class="py-3.5 px-4 text-right text-slate-700">${money(subCost)}</td>
+                      <td class="py-3.5 px-4 text-right">${j.cost == null ? statusPill('Needs Review') : money(other)}</td>
+                      <td class="py-3.5 px-4 text-right font-extrabold text-emerald-700">${j.cost == null ? 'Pending' : money(profit)}</td>
+                      <td class="py-3.5 px-4 text-right font-bold">${j.cost == null ? '—' : margin + '%'}</td>
+                      <td class="py-3.5 px-5 text-right">
+                        <button onclick="openEditCostsModal('${j.id}')" class="px-3 py-1.5 rounded-lg border border-[#dbe3ed] bg-white hover:bg-slate-50 font-semibold">Edit Costs</button>
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function openEditCostsModal(jobId) {
+      const j = state.jobs.find(r => r.id === jobId);
+      openModal(`Edit Direct Costs — ${j.name}`, `
+        <form onsubmit="saveJobCosts(event, '${j.id}')" class="space-y-4 text-xs">
+          <div class="grid grid-cols-2 gap-4">
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Sub Rate / ${jobUnit(j)} ($)</label>
+              <input name="sub" type="number" step="0.01" min="0" value="${(j.sub / 100).toFixed(2)}" required class="w-full px-3 py-2 rounded-xl border border-[#dbe3ed]" />
+            </div>
+            <div>
+              <label class="block font-bold text-slate-700 mb-1">Other Direct Costs ($)</label>
+              <input name="cost" type="number" step="0.01" min="0" value="${j.cost == null ? '' : (j.cost / 100).toFixed(2)}" placeholder="e.g., 2400.00" class="w-full px-3 py-2 rounded-xl border border-[#dbe3ed]" />
+            </div>
+          </div>
+          <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-[#dbe3ed] font-semibold">Cancel</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-[#10b981] text-white font-bold">Save Costs</button>
+          </div>
+        </form>
+      `);
+    }
+
+    function saveJobCosts(e, jobId) {
+      e.preventDefault();
+      const j = state.jobs.find(r => r.id === jobId);
+      const fd = new FormData(e.target);
+      j.sub = toCents(fd.get('sub'));
+      const cRaw = fd.get('cost').trim();
+      j.cost = cRaw === '' ? null : toCents(cRaw);
+      closeModal();
+      persist('Direct costs updated.');
+    }
+
+    // =========================================================================
+    // VIEW 8: PLANS & SCOPE
+    // =========================================================================
+    function renderPlans() {
+      return `
+        <div class="space-y-4">
+          <div>
+            <h2 class="text-base font-extrabold text-[#17253a]">Syntriq Workspace Plans & SRS Scope Alignment</h2>
+            <p class="text-xs text-slate-500">Switch workspace modes to preview how navigation and controls adapt across contractor tiers</p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+            ${PLANS.map(p => {
+              const isCurrent = p.id === workspacePlan;
+              return `
+                <div class="bg-white rounded-2xl border-2 ${isCurrent ? 'border-[#10b981] shadow-md' : 'border-[#dbe3ed] shadow-2xs'} p-6 flex flex-col justify-between space-y-5">
+                  <div>
+                    <div class="flex items-center justify-between">
+                      <h3 class="text-base font-extrabold text-[#17253a]">${p.name}</h3>
+                      ${isCurrent ? statusPill('Active') : ''}
+                    </div>
+                    <div class="mt-2">
+                      <span class="text-2xl font-extrabold text-[#17253a]">$${p.price}</span>
+                      <span class="text-xs text-slate-500">/ month</span>
+                    </div>
+                    <p class="text-xs text-slate-600 mt-2">${p.audience}</p>
+                    <div class="text-xs font-bold text-[#17253a] mt-3 pt-3 border-t border-slate-100">
+                      ${p.users} users · ${p.pdfs} invoice PDFs/mo
+                    </div>
+                    <ul class="mt-3 space-y-1.5 text-xs text-slate-600 list-disc pl-4">
+                      ${p.features.map(f => `<li>${f}</li>`).join('')}
+                    </ul>
+                  </div>
+                  <button onclick="setPlan('${p.id}')" class="w-full py-2.5 rounded-xl ${isCurrent ? 'bg-[#101b2e] text-white' : 'bg-[#10b981] hover:bg-[#059669] text-white'} text-xs font-bold transition">
+                    ${isCurrent ? 'Current Active Dashboard' : `Open ${p.name} Dashboard`}
+                  </button>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // CSV / JSON EXPORTS & MODAL UTILITIES
+    // =========================================================================
+    function downloadBlob(filename, mime, content) {
+      const url = URL.createObjectURL(new Blob([content], { type: mime }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function exportInvoicesCSV() {
+      const headers = ['Invoice Number', 'Customer', 'Project', 'Invoice Date', 'Due Date', 'Status', 'Total (USD)', 'Paid (USD)', 'Balance (USD)'];
+      const rows = state.invoices.map(inv => [
+        invoiceNumber(inv),
+        inv.customer,
+        inv.project,
+        inv.date,
+        inv.due,
+        invoiceStatus(inv),
+        (invoiceAmount(inv) / 100).toFixed(2),
+        (inv.paid / 100).toFixed(2),
+        (invoiceBalance(inv) / 100).toFixed(2)
+      ]);
+      const csv = [headers, ...rows].map(r => r.map(v => `"${String(v).replaceAll('"', '""')}"`).join(',')).join('\r\n');
+      downloadBlob(`syntriq-invoices-${dayOffset(0)}.csv`, 'text/csv;charset=utf-8', csv);
+      showToast('Downloaded invoices CSV.');
+    }
+
+    function exportRecordsJSON() {
+      downloadBlob(`syntriq-workspace-backup-${dayOffset(0)}.json`, 'application/json', JSON.stringify(state, null, 2));
+      showToast('Downloaded full workspace JSON backup.');
+    }
+
+    function openModal(title, html) {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-body').innerHTML = html;
+      document.getElementById('modal-backdrop').classList.remove('hidden');
+      document.getElementById('modal-shell').classList.remove('hidden');
+    }
+
+    function closeModal() {
+      document.getElementById('modal-backdrop').classList.add('hidden');
+      document.getElementById('modal-shell').classList.add('hidden');
+    }
+
+    function showToast(msg, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      el.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs font-bold text-white flex items-center gap-2 transition transform translate-y-2 opacity-0 ${
+        type === 'warning' ? 'bg-amber-600' : 'bg-[#101b2e] border border-[#2c4a6e]'
+      }`;
+      el.innerHTML = `<i class="fa-solid ${type === 'warning' ? 'fa-triangle-exclamation text-amber-200' : 'fa-circle-check text-[#56e1c1]'}"></i><span>${msg}</span>`;
+      container.appendChild(el);
+      requestAnimationFrame(() => el.classList.remove('translate-y-2', 'opacity-0'));
+      setTimeout(() => {
+        el.classList.add('translate-y-2', 'opacity-0');
+        setTimeout(() => el.remove(), 250);
+      }, 3000);
+    }
+
+    // =========================================================================
+    // MASTER RENDERER
+    // =========================================================================
+    function render() {
+      renderNavigation();
+      const meta = TAB_META[currentTab] || TAB_META.overview;
+      document.getElementById('header-crumb').textContent = meta.label;
+      document.getElementById('header-title').textContent = meta.label;
+
+      const viewport = document.getElementById('viewport');
+      switch (currentTab) {
+        case 'overview': viewport.innerHTML = renderOverview(); break;
+        case 'jobs': viewport.innerHTML = renderJobs(); break;
+        case 'field': viewport.innerHTML = renderFieldLogs(); break;
+        case 'weekly': viewport.innerHTML = renderWeeklyBilling(); break;
+        case 'invoices': viewport.innerHTML = renderInvoices(); break;
+        case 'create': viewport.innerHTML = renderCreateInvoice(); break;
+        case 'team': viewport.innerHTML = renderTeam(); break;
+        case 'ledger': viewport.innerHTML = renderLedger(); break;
+        case 'profit': viewport.innerHTML = renderProfit(); break;
+        case 'plans': viewport.innerHTML = renderPlans(); break;
+        default: viewport.innerHTML = renderOverview();
+      }
+    }
+
+    window.onload = function () {
+      render();
+    };
+  </script>
+</body>
+</html>
